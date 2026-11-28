@@ -21,8 +21,9 @@ Never add a workflow that pushes to `main` automatically.
   - `helmet(id, opts)` draws every driver image. It shows a cartoon portrait when `portraits.js` lists one, else the helmet (`helmetSVG`).
   - Home (v81): stories row, Up next (`upNext`: next session, countdown, weekend chips), latest session (`latestSession` from season data,
     replaced live by `WEEKEND.homeLast` when a newer session's OpenF1 data exists), Latest updates (`latestUpdates`, newest NEWS), following, standings.
-  - Race preview: weekend schedule (`weekendSchedule`). Race analysis: `raceInsights`. Season tab (v79): filter Season / R1…Rn (`#/season`, `#/season/r/N`), sections Race pace · Quali pace · Tyres · Results ·
-    Development, each opening with a chart (`overallSections`, `roundSections`, `hbars`, `lineChart`); numbers come last.
+  - Race preview: weekend schedule (`weekendSchedule`). Race analysis: `raceInsights`. Season tab (v87, simplified): filter Season / R1…Rn (`#/season`, `#/season/r/N`); five sections (Race pace · Quali pace ·
+    Tyres · Results · Development), each = one chart (`hbars`/`lineChart`) under a headline that states the takeaway
+    (`viewSeasonSimple`, `viewSeasonRound`). Keep it simple: no deep tables. lab.js still feeds quali pace and development.
 - `weekend.js`: the Weekend tab (replaced News in v74). Reads OpenF1 live in the browser (CORS open, queued ~0.65s apart
   because the free API rate-limits), analyses each finished session (timesheet, long runs, ideal laps, speed trap, teams, tyres,
   flags; quali results + team-mate gaps; race result, strategy, pit stops) and caches finished sessions in localStorage.
