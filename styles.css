@@ -1323,3 +1323,8 @@ html.story-open, html.story-open body { overflow: hidden; }
 .cs-res { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .cs-res div { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 10px; background: rgba(255,255,255,.05); }
 .cs-res b { font-size: 20px; } .cs-res span:last-child { font-size: 11px; color: var(--soft, #B9BDC4); }
+
+/* v95: Corner Speed reference corner */
+.cs-key .cs-k3 { background: #3B8BFF; margin-left: 8px; }
+.cs-reftxt { font: 700 56px var(--num); fill: #3B8BFF; paint-order: stroke; stroke: #0E0F12; stroke-width: 10px; }
+.cs-qtxt { font: 700 64px var(--num); fill: #F5B700; paint-order: stroke; stroke: #0E0F12; stroke-width: 10px; }

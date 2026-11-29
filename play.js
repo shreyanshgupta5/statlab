@@ -465,6 +465,10 @@ window.PLAY_INIT = function (ctx) {
   // corners = clear minima in the pole lap's speed trace (same rule as tools/build_duels.py), so index i = track point i
   const cornerIdx = (speed, gap = 4) => { const idx = []; for (let i = 2; i < speed.length - 2; i++) { const w = speed.slice(Math.max(0, i - gap), i + gap + 1);
     if (speed[i] === Math.min(...w) && speed[i] < 270) { const before = speed.slice(Math.max(0, i - 25), i); if (before.length && Math.max(...before) - speed[i] >= 20 && (!idx.length || i - idx[idx.length - 1] > gap)) idx.push(i); } } return idx; };
+  // fastest apex at a corner, ignoring readings more than 12% from the field's median (a few telemetry traces are misaligned)
+  const fastestAt = (v, c) => { const xs = v.drivers.map((d) => [d.driver, d.corners[c]]).filter((x) => x[1] != null); if (xs.length < 5) return null;
+    const med = xs.map((x) => x[1]).sort((a, b) => a - b)[xs.length >> 1], ok = xs.filter((x) => Math.abs(x[1] - med) <= med * 0.12);
+    if (ok.length < 10) return null; const b = ok.sort((a, b2) => b2[1] - a[1])[0]; b.med = med; return b; };
   function apexQuestions(seed) {
     const r = rng(seed), D = S.DUELS || {}, qs = [];
     const rounds = shuffle(Object.keys(D).filter((k) => D[k].track && D[k].drivers && D[k].drivers.length > 10), r);
@@ -472,10 +476,16 @@ window.PLAY_INIT = function (ctx) {
       const v = D[k], pole = v.drivers[0], idx = cornerIdx(pole.speed);
       if (idx.length !== v.corners.length || !idx.length) continue;
       const j = Math.floor(r() * idx.length), c = v.corners[j], i = idx[j];
-      const best = v.drivers.map((d) => [d.driver, d.corners[c]]).filter((x) => x[1] != null).sort((a, b) => b[1] - a[1])[0];
+      const best = fastestAt(v, c);
       if (!best) continue;
-      qs.push({ round: v.round, name: v.name, n: j + 1, of: idx.length, i, track: v.track, step: v.step, length: v.length,
-        entry: Math.round(Math.max(...pole.speed.slice(Math.max(0, i - 25), i))), at: i * v.step, answer: Math.round(best[1]), who: best[0], poleId: pole.driver, poleV: Math.round(pole.corners[c]) });
+      // reference: another corner on the same lap with its fastest apex speed (never a straight)
+      const others = idx.map((x, m) => m).filter((m) => m !== j && Math.abs(m - j) >= 1);
+      if (!others.length) continue;
+      const rj = others[Math.floor(r() * others.length)], rc = v.corners[rj];
+      const rb = fastestAt(v, rc), rbest = rb && rb[1];
+      if (rbest == null) continue;
+      qs.push({ ref: { n: rj + 1, i: idx[rj], v: Math.round(rbest) }, round: v.round, name: v.name, n: j + 1, of: idx.length, i, track: v.track, step: v.step, length: v.length,
+        entry: Math.round(Math.max(...pole.speed.slice(Math.max(0, i - 25), i))), at: i * v.step, answer: Math.round(best[1]), who: best[0], poleId: pole.driver, poleV: Math.abs(pole.corners[c] - best.med) <= best.med * 0.12 ? Math.round(pole.corners[c]) : null });
       if (qs.length === 5) break;
     }
     return qs;
@@ -485,13 +495,19 @@ window.PLAY_INIT = function (ctx) {
     const xs = T.map((p) => p[0]), ys = T.map((p) => p[1]), pad = 60;
     const vb = `${Math.min(...xs) - pad} ${Math.min(...ys) - pad} ${Math.max(...xs) - Math.min(...xs) + 2 * pad} ${Math.max(...ys) - Math.min(...ys) + 2 * pad}`;
     const seg = T.slice(a, b + 1).map((p) => p.join(",")).join(" "), [cx, cy] = T[i], s0 = T[0], s1 = T[Math.min(6, T.length - 1)];
+    const ri = q.ref.i, rseg = T.slice(Math.max(0, ri - 7), Math.min(T.length, ri + 8)).map((p) => p.join(",")).join(" "), [rx, ry] = T[ri];
+    const cxm = (Math.min(...xs) + Math.max(...xs)) / 2, lx = rx + (rx > cxm ? -54 : 54), anchor = rx > cxm ? "end" : "start";
     const ang = Math.atan2(s1[1] - s0[1], s1[0] - s0[0]) * 180 / Math.PI;
     return `<svg class="cs-map" viewBox="${vb}" role="img" aria-label="Track map with the corner marked">
       <polyline points="${pts}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
       <polyline points="${pts}" fill="none" stroke="#2A2D33" stroke-width="12" stroke-linejoin="round"/>
       <polyline points="${seg}" fill="none" stroke="#E10600" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
       <g transform="translate(${s0[0]} ${s0[1]}) rotate(${ang})"><rect x="-6" y="-26" width="12" height="52" fill="#fff"/><path d="M22 0 L4 -14 L4 14 Z" fill="#fff"/></g>
+      <polyline points="${rseg}" fill="none" stroke="#3B8BFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${rx}" cy="${ry}" r="13" fill="#3B8BFF"/>
+      <text x="${lx}" y="${ry + 18}" text-anchor="${anchor}" class="cs-reftxt">${q.ref.v} km/h</text>
       <circle cx="${cx}" cy="${cy}" r="34" fill="none" stroke="#F5B700" stroke-width="8" class="cs-pulse"/><circle cx="${cx}" cy="${cy}" r="13" fill="#F5B700"/>
+      <text x="${cx + (cx > cxm ? -54 : 54)}" y="${cy + 18}" text-anchor="${cx > cxm ? "end" : "start"}" class="cs-qtxt">?</text>
     </svg>`;
   }
   function runApex(stage, seed, ch, mode) {
@@ -502,8 +518,8 @@ window.PLAY_INIT = function (ctx) {
       stage.innerHTML = `<a class="pl-back" href="#/play">‹ Play</a><div class="cs">
         <div class="pl-prog"><span class="led">CORNER ${k + 1}/${qs.length}</span><span class="led">${total} PTS</span></div>
         <div class="cs-head"><b>${c.flag} ${esc(raceShort(q.round))}</b><span>${esc(c.name || q.name)} · corner ${q.n} of ${q.of} braking zones · ${(q.at / 1000).toFixed(2)} km into the ${(q.length / 1000).toFixed(2)} km lap</span></div>
-        <div class="cs-mapwrap">${cornerMap(q)}<span class="cs-key"><i class="cs-k1"></i>the corner <i class="cs-k2"></i>start line, arrow = direction</span></div>
-        <div class="cs-clue"><span class="kicker">CLUE</span><b class="led">${q.entry} km/h</b><span>arriving speed on the pole lap, before braking</span></div>
+        <div class="cs-mapwrap">${cornerMap(q)}<span class="cs-key"><i class="cs-k1"></i>guess this corner <i class="cs-k3"></i>reference <i class="cs-k2"></i>start, arrow = direction</span></div>
+        <div class="cs-clue"><span class="kicker">REFERENCE · CORNER ${q.ref.n} (BLUE)</span><b class="led">${q.ref.v} km/h</b><span>fastest apex speed there in the same qualifying. Is the red corner slower or faster?</span></div>
         <div class="cs-guess"><span class="kicker">YOUR GUESS · fastest apex speed in qualifying</span><b class="led" data-cs-val>${guess} km/h</b>
           <input type="range" min="50" max="320" step="1" value="${guess}" data-cs-range aria-label="Your guess in km/h">
           <button class="btn" type="button" data-cs-lock>Lock in</button></div></div>`;
@@ -517,7 +533,7 @@ window.PLAY_INIT = function (ctx) {
       buzz(pts >= 70 ? 25 : [40, 30, 40]);
       stage.querySelector(".cs-guess").innerHTML = `<div class="cs-res"><div><span class="kicker">ACTUAL</span><b class="led">${q.answer} km/h</b><span>${esc(lastName(q.who))}</span></div>
         <div><span class="kicker">YOU</span><b class="led">${guess} km/h</b><span>${d === 0 ? "spot on" : (guess > q.answer ? "+" : "−") + d + " km/h"}</span></div>
-        <div><span class="kicker">POINTS</span><b class="led">+${pts}</b><span>pole: ${esc(lastName(q.poleId))} ${q.poleV}</span></div></div>
+        <div><span class="kicker">POINTS</span><b class="led">+${pts}</b><span>${q.poleV != null ? `pole: ${esc(lastName(q.poleId))} ${q.poleV}` : "out of 100"}</span></div></div>
         <button class="btn" type="button" data-cs-next>${k + 1 < qs.length ? "Next corner" : "See score"}</button>`;
       stage.querySelector("[data-cs-next]").addEventListener("click", () => { k++; if (k < qs.length) show(); else done(); });
     };

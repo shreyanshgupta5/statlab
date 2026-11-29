@@ -34,7 +34,8 @@ Never add a workflow that pushes to `main` automatically.
   One page (v75): stat tiles, then race / qualifying as they happen, then all practice sessions side by side (no prose).
   `#/weekend/m<meeting_key>` opens any past weekend (handy for testing; Qatar 2025 = m1275). practice.js is the offline fallback.
 - `play.js`: Play tab games: Lights Out, Higher or Lower, Guess the Track, Podium Predictor, Corner Speed (v93: guess the fastest
-  qualifying apex speed of a corner marked on the track map; data from duels.js telemetry). Pit Wall and Grid Draft were tried
+  qualifying apex speed of a corner marked on the track map; v95: the clue is a reference corner in blue with its apex speed;
+  readings more than 12% off the field median are ignored because a few telemetry traces are misaligned; data from duels.js). Pit Wall and Grid Draft were tried
   in v92 and removed in v94 at the user's request (see git history if they come back).
 - `stories.js`: hand-written "burning" stories (label, date, cover, slides). New `id` = shows as unseen again.
 - `portraits.js` + `portraits/`: cartoon driver portraits (spec and style prompt: `content/faces/PORTRAITS.md` on the `content` branch).
