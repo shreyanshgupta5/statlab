@@ -5,7 +5,7 @@
 window.PORTRAITS = {
   // v100: from the second team-line-up poster supplied by the app owner (face crops, no logos). CAM keeps the v68 crop; TSU, HIR keep helmets.
   RUS: { src: "portraits/RUS.webp?v=4" },
-  ANT: { src: "portraits/ANT.webp?v=4" },
+  ANT: { src: "portraits/ANT.webp?v=5" },
   LEC: { src: "portraits/LEC.webp?v=4" },
   HAM: { src: "portraits/HAM.webp?v=4" },
   VER: { src: "portraits/VER.webp?v=4" },
