@@ -14,11 +14,13 @@ Never add a workflow that pushes to `main` automatically.
 
 ## Map
 - `index.html`: shell, intro splash (logo on app black, then it lands in the header), header with the Guide button, glass tab bar.
-- Tabs (v88): Home `#/`, Season `#/season` (was Lab; `#/lab` still works), Play `#/play`, Archive `#/archive`.
+- Tabs (v88): Home `#/`, Season `#/season` (was Lab; `#/lab` still works), Play `#/play`, More `#/more` (v96; was Archive, `#/archive` still opens its Seasons section).
   The Weekend tab is gone (v88): its data lives on Home (`WEEKEND.homeWeekend`: chips per session, tiles + top 10 / all).
   Tapping a session's top 3 on Home opens `#/weekend/<fp1|fp2|fp3|sq|sprint|q|race>`: that one session in full
   (qualifying = Q1/Q2/Q3 table, team-mate gaps, speed trap, team order, conditions). `#/weekend` alone still opens the all-sessions page.
-- Archive (`viewArchive`, `archiveStories`): every season 1950–last year as a story circle (champion, title fight, constructors,
+- More (v96, `viewMore`): sections Seasons · Drivers · Teams · Legends · Compare (`#/more/<section>`, `#/more/drivers/<id>`,
+  `#/more/teams/<id>`, `#/more/compare/<a>/<b>`). Drivers/Teams/Legends/Compare read alltime.js (career totals for every podium
+  finisher, champion and current driver; poles = started from pole). Seasons (`viewArchive`, `archiveStories`): every season 1950–last year as a story circle (champion, title fight, constructors,
   winners) plus all-time record stories, played in the home story viewer. Data: archive.js from `tools/build_archive.py` (Jolpica).
 - `app.js`: everything else (routes `#/`, `#/weekend`, `#/play`, `#/season`, `#/news/ID` (articles, no tab), `#/race/N`, `#/driver/ID`, `#/welcome`, …).
   - `helmet(id, opts)` draws every driver image. It shows a cartoon portrait when `portraits.js` lists one, else the helmet (`helmetSVG`).
@@ -41,7 +43,7 @@ Never add a workflow that pushes to `main` automatically.
 - `portraits.js` + `portraits/`: cartoon driver portraits (spec and style prompt: `content/faces/PORTRAITS.md` on the `content` branch).
 - `styles.css`: tokens (`--bg #0E0F12`, `--card`, `--fg`, `--red`) and versioned blocks appended at the end.
 - `sw.js`: offline cache (CORE list) and network-first for the data files. Add any new JS file to both lists.
-- Data files are generated: `data.js` (season + news), `racedetail.js`, `lab.js`, `duels.js`, `previews.js`, `analysis.js`, `practice.js`, `pace.js`, `archive.js`.
+- Data files are generated: `data.js` (season + news), `racedetail.js`, `lab.js`, `duels.js`, `previews.js`, `analysis.js`, `practice.js`, `pace.js`, `archive.js`, `alltime.js`.
 - Stories row: sorted newest first. Hand stories in `stories.js` (themes: next GP, contracts, rule changes, last-race fallout);
   `round: N` replaces the automatic next-race story, `news: [id prefixes]` hides news items a story already covers.
 
@@ -51,6 +53,7 @@ Never add a workflow that pushes to `main` automatically.
 - `build_analysis.py 22 23`: race-weekend analysis from past editions (strategy, safety cars, temps) for the preview page.
 - `build_practice.py 22`: practice best laps and long-run pace for a weekend (rerun after each session).
 - `build_pace.py [round]`: race pace (median clean lap) and tyre wear (stint slope vs the field) per race → pace.js (Season tab).
+- `build_alltime.py`: alltime.js for the More tab (~1 hour, resumable via tools/.alltime_cache.json; rerun after each season).
 - `build_archive.py [year]`: past seasons for the Archive tab (slow: ~20 s per season, saves as it goes; add each new season once it ends).
 - `add_news.py stories.json`: add news items (optional `short` = 2-line story label).
 - APIs that work from the cloud environment: api.openf1.org, api.jolpi.ca, api.openverse.org.
