@@ -36,6 +36,8 @@ window.PLAY_INIT = function (ctx) {
     hilo: { name: "Higher or Lower", lvl: 1, tag: "Season stats", blurb: "Two closely matched drivers, one stat. Average finishes, teammate battles, single races. 10 questions.", unit: "/10" },
     tracks: { name: "Guess the Track", lvl: 3, tag: "Circuits", blurb: "A circuit draws itself in. Name it before it's finished. Faster = more points.", unit: "pts" },
     podium: { name: "Podium Predictor", lvl: 5, tag: "Every race", blurb: "Call the top 3 before the next race. Scored when the results land.", unit: "" },
+    pitwall: { name: "Pit Wall", lvl: 1, tag: "Strategy · skill + luck", blurb: "Call the tyres and pit stops lap by lap against five rivals. The safety car can make or break you.", unit: " pts" },
+    draft: { name: "Grid Draft", lvl: 1, tag: "Draft · skill + luck", blurb: "Snake-draft five drivers against the app, then lights out. Form matters, race day decides.", unit: " pts" },
   };
   const BADGES = {
     first: ["🏁", "Lights out", "Play your first game"],
@@ -46,6 +48,8 @@ window.PLAY_INIT = function (ctx) {
     streak: ["🔥", "On a roll", "Play 3 days in a row"],
     oracle: ["🔮", "Oracle", "Call a podium spot exactly"],
     pro: ["🎓", "Pro mode", "8+/10 in Pro Higher or Lower"],
+    strategist: ["🧠", "Strategist", "Win a Pit Wall race"],
+    draftking: ["🃏", "Draft king", "Beat the app by 30+ in Grid Draft"],
   };
 
   const today = () => new Date().toISOString().slice(0, 10);
@@ -264,7 +268,7 @@ window.PLAY_INIT = function (ctx) {
     return `<section class="play pl-stage" data-pl-game="${g}" ${ch ? `data-pl-ch="${ch.seed}-${ch.score}-${encodeURIComponent(ch.name)}${ch.mode ? "-" + ch.mode : ""}"` : ""}>
       <a class="pl-back" href="#/play">‹ Play</a>
       <div class="pl-intro reveal"><span class="kicker">${esc(G.tag.toUpperCase())}</span><h1>${G.name}</h1>
-        ${ch ? `<div class="pl-card pl-chal"><span>🥊 Challenge from</span><b>${esc(ch.name)}</b><span>Score to beat: <b class="led">${esc(scoreTxt)}</b>${ch.mode === "pro" ? " · Pro mode" : ""}</span><small>Same ${g === "lights" ? "lights" : g === "tracks" ? "circuits" : "questions"} they had. Beat it to win.</small></div>` : ""}
+        ${ch ? `<div class="pl-card pl-chal"><span>🥊 Challenge from</span><b>${esc(ch.name)}</b><span>Score to beat: <b class="led">${esc(scoreTxt)}</b>${ch.mode === "pro" ? " · Pro mode" : ""}</span><small>Same ${g === "lights" ? "lights" : g === "tracks" ? "circuits" : g === "pitwall" ? "race and safety cars" : g === "draft" ? "race-day luck" : "questions"} they had. Beat it to win.</small></div>` : ""}
         <p class="pl-sub">${G.blurb}</p>
         <button class="btn pl-start" type="button" data-pl-start="${ch && ch.mode === "pro" ? "pro" : ""}">${ch ? "Accept challenge" : "Start"}</button>
         ${g === "lights" ? boardHtml() : ""}
@@ -315,7 +319,7 @@ window.PLAY_INIT = function (ctx) {
       const ch = stage.dataset.plCh ? decodeC(stage.dataset.plCh) : null;
       const mode = again ? again.dataset.plAgain : b.dataset.plStart;
       const seed = ch ? ch.seed : newSeed();
-      ({ lights: runLights, hilo: runHilo, tracks: runTracks })[stage.dataset.plGame](stage, seed, ch, mode);
+      ({ lights: runLights, hilo: runHilo, tracks: runTracks, pitwall: runPitWall, draft: runDraft })[stage.dataset.plGame](stage, seed, ch, mode);
     });
   }
   const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
@@ -351,7 +355,8 @@ window.PLAY_INIT = function (ctx) {
     </div>`;
   }
   const fmt = (g, s) => (g === "lights" ? `${s} ms` : g === "hilo" ? `${s}/10` : `${s} pts`);
-  const shareText = (g, s, ch) => g === "lights" ? `I reacted in ${s} ms to the F1 start lights 🚦 Can you beat me?` : g === "hilo" ? `I got ${s}/10 on F1 Higher or Lower${ch ? ` (vs ${ch.name})` : ""}. Same questions, your turn 👇` : `I scored ${s} pts naming F1 circuits 🗺️ Beat that 👇`;
+  const shareMore = { pitwall: (s) => `I scored ${s} pts calling the strategy on ONE F1 Pit Wall 🧠 Same race, same safety cars. Your call 👇`, draft: (s) => `My Grid Draft team scored ${s} pts on ONE F1 🃏 Same race-day luck for you. Beat it 👇` };
+  const shareText = (g, s, ch) => shareMore[g] ? shareMore[g](s) : g === "lights" ? `I reacted in ${s} ms to the F1 start lights 🚦 Can you beat me?` : g === "hilo" ? `I got ${s}/10 on F1 Higher or Lower${ch ? ` (vs ${ch.name})` : ""}. Same questions, your turn 👇` : `I scored ${s} pts naming F1 circuits 🗺️ Beat that 👇`;
   const unlocksAt = (n) => { const u = [...Object.values(GAMES).filter((g) => g.lvl === n).map((g) => g.name), ...Object.values(LIVERIES).filter((v) => v.lvl === n).map((v) => v.name + " helmet"), ...(n === 6 ? ["Pro mode"] : [])]; return u.length ? `<span>Unlocked: ${esc(u.join(", "))}</span>` : ""; };
 
   /* Lights Out: lights on one per second, out after a seeded random hold; best of 3 */
@@ -453,6 +458,161 @@ window.PLAY_INIT = function (ctx) {
       stage.querySelector(".pl-pts").textContent = right ? "+" + got : "0";
       const t = setTimeout(() => { i++; if (i < rounds.length) show(); else finish(stage, "tracks", seed, score, score + (correct === rounds.length ? 20 : 0), correct === rounds.length ? ["nerd"] : [], ch, mode, `<p class="pl-sub">${correct}/${rounds.length} circuits named</p>`); }, 1200);
       stop = () => clearTimeout(t);
+    };
+    show();
+  }
+
+
+  /* ---------- the race both strategy games are set at: the next one on the calendar ---------- */
+  const gameRace = () => nextRace() || raceByRound[S.RESULTS[S.RESULTS.length - 1].round];
+  const trackFacts = (rd) => {
+    const A = (window.ANALYSIS || {})[rd], eds = A ? A.editions : [];
+    const scShare = eds.length ? eds.filter((e) => e.sc.length).length / eds.length : 0.5;
+    const stops = eds.length ? Math.round(eds.reduce((t, e) => t + (e.stops || 1), 0) / eds.length) : 1;
+    return { scShare: Math.max(0.25, Math.min(0.85, scShare)), stops, cap: rd === 22 ? 27 : 0 };
+  };
+  const PTS10 = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+  const gauss = (r) => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+  /* ---------- Pit Wall: you call the strategy, lap by lap, against five AI cars on fixed plans.
+     Skill: tyre choice, stint length, pace mode. Luck: when (and whether) the safety car comes. ---------- */
+  function runPitWall(stage, seed, ch, mode) {
+    const race = gameRace(), F = trackFacts(race.round), r = rng(seed), L = race.laps || 57;
+    const CMP = { S: { n: "Soft", off: 0, lin: 0.085, cliff: 14 }, M: { n: "Medium", off: 0.35, lin: 0.05, cliff: 23 }, H: { n: "Hard", off: 0.7, lin: 0.03, cliff: 31 } };
+    const degF = F.stops >= 2 ? 1.35 : 1, pitLoss = 22, pitSC = 10;
+    const deg = (c, age) => (CMP[c].lin * age + (age > CMP[c].cliff ? 0.09 * (age - CMP[c].cliff) ** 2 : 0)) * degF;
+    // safety cars: seeded from the track's real history
+    const sc = [];
+    if (r() < F.scShare) sc.push(4 + Math.floor(r() * (L - 12)));
+    if (r() < F.scShare * 0.35) sc.push(4 + Math.floor(r() * (L - 12)));
+    const scLaps = new Set(); sc.forEach((s) => { for (let k = 0; k < 3; k++) scLaps.add(s + k); });
+    // AI plans [compound, last lap of stint]; they also dive in under a safety car when a stop is due soon
+    const third = Math.round(L / 3), half = Math.round(L / 2);
+    const plans = F.stops >= 2 || F.cap
+      ? [[["M", third], ["H", 2 * third], ["M", L]], [["S", third - 4], ["M", 2 * third - 2], ["H", L]], [["M", third + 3], ["M", 2 * third + 2], ["S", L]], [["H", half - 2], ["M", half + 16], ["S", L]], [["S", third - 2], ["H", 2 * third + 3], ["S", L]]]
+      : [[["M", half], ["H", L]], [["H", half + 6], ["M", L]], [["S", third], ["H", L]], [["M", third + 4], ["H", L]], [["S", third - 2], ["M", 2 * third], ["S", L]]];
+    plans[4] = F.stops >= 2 || F.cap ? [["S", Math.min(F.cap || 99, 24)], ["M", Math.min(L - 8, 24 + (F.cap || 30))], ["S", L]] : [["S", half + 4], ["H", L]];   // the bold one: runs the soft into the cliff
+    const names = ["VER", "NOR", "LEC", "PIA", "RUS"].filter((id) => driver[id]);
+    const cars = shuffle(names, r).slice(0, 5).map((id, k) => ({ id, name: lastName(id), col: col(id), plan: plans[k].map((x) => x.slice()), stint: 0, tyre: plans[k][0][0], age: 0, setLaps: 0, t: 0, stops: 0, used: new Set([plans[k][0][0]]), pace: (r() - 0.5) * 0.1, smart: k < 2 }));
+    const me = { id: "__me", name: P.name || "You", col: "#FFFFFF", me: true, tyre: null, age: 0, setLaps: 0, t: 0, stops: 0, used: new Set(), pace: 0, mode: "norm", mistakes: 0 };
+    const grid = shuffle([...cars, me], r); grid.forEach((c, k) => { c.t = k * 0.6; });
+    const all = grid.slice();
+    const log = [];
+    let lap = 0, timer = 0, paused = true, pendingBox = null, scPrompted = new Set();
+
+    const pit = (c, cmp, underSC) => { c.t += underSC ? pitSC : pitLoss; c.tyre = cmp; c.age = 0; c.setLaps = 0; c.stops++; c.used.add(cmp); };
+    const order = () => all.slice().sort((a, b) => a.t - b.t);
+    const step = () => {
+      lap++;
+      const isSC = scLaps.has(lap);
+      if (pendingBox) { const u = scLaps.has(lap); pit(me, pendingBox, u); log.push(u ? `Lap ${lap}: you boxed under the safety car for ${CMP[pendingBox].n.toLowerCase()}s (saved ~${pitLoss - pitSC}s)` : `Lap ${lap}: you boxed for ${CMP[pendingBox].n.toLowerCase()}s`); pendingBox = null; }
+      all.forEach((c) => {
+        if (!c.me) {
+          const st = c.plan[c.stint], due = st && lap > st[1] && c.stint < c.plan.length - 1;
+          const scDive = c.smart && isSC && c.stint < c.plan.length - 1 && c.plan[c.stint][1] - lap <= 10 && c.setLaps >= 8;
+          if (due || scDive) { c.stint++; pit(c, c.plan[c.stint][0], isSC); }
+        }
+        const m = c.me ? c.mode : "norm", wear = m === "push" ? 1.45 : m === "save" ? 0.7 : 1;
+        let lt = 90 + CMP[c.tyre].off + deg(c.tyre, c.age) + c.pace + (m === "push" ? -0.28 : m === "save" ? 0.3 : 0) + (r() - 0.5) * 0.25;
+        if (c.me && m === "push" && r() < 0.015) { lt += 3; c.mistakes++; log.push(`Lap ${lap}: lock-up while pushing (−3s)`); }
+        c.t += isSC ? 0 : lt; c.age += isSC ? 0.3 : wear; c.setLaps++;
+      });
+      if (isSC) { const o = order(); o.forEach((c, k) => { c.t = o[0].t + k * 0.5; }); }
+      // the Pirelli stint cap (Qatar): a forced stop on the cap lap
+      if (F.cap && me.setLaps >= F.cap && lap < L) { const c2 = me.tyre === "H" ? "M" : "H"; pit(me, c2, isSC); log.push(`Lap ${lap}: ${F.cap}-lap tyre cap reached, forced stop for ${CMP[c2].n.toLowerCase()}s`); }
+      if (sc.includes(lap)) log.push(`Lap ${lap}: SAFETY CAR`);
+      draw();
+      if (lap >= L) return end();
+      if (sc.includes(lap + 1) || (scLaps.has(lap + 1) && !scLaps.has(lap))) { /* next lap starts under SC */ }
+      if (scLaps.has(lap) && !scPrompted.has(lap) && sc.includes(lap)) { scPrompted.add(lap); pause(true, true); }
+    };
+    const pause = (on, scAlert) => { paused = on; clearInterval(timer); if (!on) timer = setInterval(step, 620); draw(scAlert); };
+    stop = () => clearInterval(timer);
+
+    const draw = (scAlert) => {
+      const o = order(), lead = o[0].t, pos = o.indexOf(me) + 1, life = me.tyre ? Math.max(0, 1 - me.age / (CMP[me.tyre].cliff + 6)) : 1;
+      const isSC = scLaps.has(lap);
+      stage.innerHTML = `<a class="pl-back" href="#/play">‹ Play</a><div class="pw">
+        <div class="pl-prog"><span class="led">LAP ${lap}/${L}</span><span class="led">P${pos}</span></div>
+        ${isSC ? `<div class="pw-sc">SAFETY CAR · pit stops cost ${pitSC}s instead of ${pitLoss}s</div>` : ""}
+        <ol class="pw-tower">${o.map((c, k) => `<li class="${c.me ? "me" : ""}" style="--tc:${c.col}"><span class="led">${k + 1}</span><b>${esc(c.me ? c.name : c.name)}</b><i class="pw-ty t${c.tyre}">${c.tyre || "–"}</i><span class="led">${k ? "+" + (c.t - lead).toFixed(1) : "LEAD"}</span></li>`).join("")}</ol>
+        <div class="pw-me"><div><span class="kicker">YOUR TYRES</span><b>${me.tyre ? CMP[me.tyre].n : "–"} · ${Math.round(me.setLaps)} laps${F.cap ? ` / ${F.cap} max` : ""}</b>
+          <span class="pw-life"><i style="width:${Math.round(life * 100)}%;background:${life > 0.5 ? "#3DDC84" : life > 0.2 ? "#F5B700" : "#FF5A4E"}"></i></span>
+          <small>Stops ${me.stops} · compounds used ${[...me.used].join("+") || "–"}${me.used.size < 2 ? " · use 2 compounds" : ""}</small></div></div>
+        ${lap === 0 ? `<div class="pw-start"><span class="kicker">START ON</span><div class="pw-row">${["S", "M", "H"].map((c) => `<button type="button" class="pw-b t${c}" data-pw-start="${c}">${CMP[c].n}</button>`).join("")}</div>
+          <p class="note">${race.flag} ${esc(race.name)} · ${L} laps · safety car in ${Math.round(F.scShare * 100)}% of recent races here${F.cap ? ` · ${F.cap}-lap limit per set` : ""}. Pit stop ${pitLoss}s, ${pitSC}s under a safety car.</p></div>`
+          : `<div class="pw-row pw-modes">${[["save", "Save tyres"], ["norm", "Normal"], ["push", "Push"]].map(([m, t]) => `<button type="button" class="pw-m ${me.mode === m ? "on" : ""}" data-pw-mode="${m}">${t}</button>`).join("")}</div>
+          ${scAlert ? `<div class="pw-alert"><b>Safety car!</b><span>Box now for a cheap stop?</span></div>` : ""}
+          <div class="pw-row">${pendingBox ? `<span class="note">Boxing at the end of this lap for ${CMP[pendingBox].n.toLowerCase()}s</span>` : ["S", "M", "H"].map((c) => `<button type="button" class="pw-b t${c}" data-pw-box="${c}">Box · ${CMP[c].n}</button>`).join("")}</div>
+          <button type="button" class="btn pl-ghost pw-go" data-pw-run>${paused ? (lap >= L ? "Finished" : "▶ Race on") : "❚❚ Pause"}</button>`}
+      </div>`;
+    };
+    stage.onclick = (e) => {
+      const s = e.target.closest("[data-pw-start]"); if (s) { me.tyre = s.dataset.pwStart; me.used.add(me.tyre); pause(false); return; }
+      const m = e.target.closest("[data-pw-mode]"); if (m) { me.mode = m.dataset.pwMode; draw(); return; }
+      const b = e.target.closest("[data-pw-box]"); if (b) { pendingBox = b.dataset.pwBox; if (paused) pause(false); else draw(); return; }
+      if (e.target.closest("[data-pw-run]") && lap < L) pause(!paused);
+    };
+    const end = () => {
+      clearInterval(timer); stage.onclick = null;
+      if (me.used.size < 2) { me.t += 10; log.push("Only one compound used: +10s penalty"); }
+      const o = order(), pos = o.indexOf(me) + 1, pts = PTS10[pos - 1] || 0, ahead = o[pos - 2], behind = o[pos];
+      const scTxt = sc.length ? `Safety car on lap ${sc.join(" and ")}${me.stops && log.some((x) => x.includes("under the safety car")) ? ", and you used it" : ", no cheap stop for you"}.` : "No safety car this time: pure strategy.";
+      const detail = `<p class="pl-sub">Finished P${pos} of 6${ahead ? ` · ${(me.t - ahead.t).toFixed(1)}s behind ${esc(ahead.name)}` : ""}${behind ? ` · ${(behind.t - me.t).toFixed(1)}s ahead of ${esc(behind.name)}` : ""}</p>
+        <div class="pl-card pw-luck"><span class="kicker">LUCK REPORT</span><p>${esc(scTxt)}</p><ul>${log.filter((x) => !x.endsWith("SAFETY CAR")).slice(0, 6).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+      finish(stage, "pitwall", seed, pts, pts + 5, pos === 1 ? ["strategist"] : [], ch, mode, detail);
+    };
+    draw();
+  }
+
+  /* ---------- Grid Draft: snake-draft five drivers against the app, then the race is simulated.
+     Skill: reading form and track history. Luck: race-day rolls (pace, first-lap tangles, retirements). ---------- */
+  function runDraft(stage, seed, ch, mode) {
+    const race = gameRace(), r = rng(seed), PV = (window.PREVIEWS || {})[race.round];
+    const pool = stats.filter((s) => s.history.length >= 5 && driver[s.id]).map((s) => s.id);
+    const last5 = (id) => { const f = S.RESULTS.slice(-5).map((res) => (res.race.find((x) => x.id === id) || {}).pos).filter(Boolean); return f.length ? f.reduce((a, b) => a + b, 0) / f.length : 15; };
+    const here = (id) => { const d = PV && PV.drivers.find((x) => x.id === id); return d && d.avg != null && d.starts >= 2 ? d : null; };
+    const exp = Object.fromEntries(pool.map((id) => { const f = last5(id), h = here(id); return [id, h ? 0.65 * f + 0.35 * h.avg : f]; }));
+    // race-day rolls are fixed per driver by the seed, so a challenge gives your friend the same race
+    const roll = Object.fromEntries(pool.slice().sort().map((id) => [id, { n: gauss(r) * 3.2, dnf: r() < 0.06, tangle: false }]));
+    if (r() < 0.4) shuffle(pool.slice().sort(), r).slice(0, 2).forEach((id) => { roll[id].tangle = true; });
+    const order = [0, 1, 1, 0, 0, 1, 1, 0, 0, 1]; // snake: you, app, app, you, ...
+    const mine = [], theirs = []; let k = 0;
+    const left = () => pool.filter((id) => !mine.includes(id) && !theirs.includes(id));
+    const show = () => {
+      const turn = k < 10 ? order[k] : -1;
+      const rows = left().sort((a, b) => (byId[b] ? byId[b].points : 0) - (byId[a] ? byId[a].points : 0)).map((id) => { const h = here(id);
+        return `<li style="--tc:${col(id)}">${helmet(id, { size: 34, look: 3 })}<b>${esc(lastName(id))}<small>${esc((team[driver[id].team] || {}).name || "")}</small></b>
+          <span class="gd-s"><em class="led">P${last5(id).toFixed(1)}</em><small>last 5</small></span><span class="gd-s"><em class="led">${h ? "P" + h.avg.toFixed(1) : "–"}</em><small>here</small></span>
+          ${turn === 0 ? `<button type="button" class="pw-b" data-gd="${id}">Pick</button>` : ""}</li>`; }).join("");
+      const team5 = (list, who) => `<div class="gd-team"><span class="kicker">${who} · ${list.length}/5</span><div>${list.map((id) => `<span class="gd-chip" style="--tc:${col(id)}">${esc(lastName(id))}</span>`).join("") || `<span class="note">–</span>`}</div></div>`;
+      stage.innerHTML = `<a class="pl-back" href="#/play">‹ Play</a><div class="gd">
+        <div class="pl-prog"><span class="led">${race.flag} ${esc(raceShort(race.round).toUpperCase())}</span><span class="led">PICK ${Math.min(k + 1, 10)}/10</span></div>
+        ${team5(mine, esc(P.name || "You"))}${team5(theirs, "The app")}
+        ${k < 10 ? `<p class="gd-turn">${turn === 0 ? "Your pick" : "The app is picking…"}</p><ul class="gd-pool">${rows}</ul>` : `<button class="btn" type="button" data-gd-go>Lights out</button>`}
+        <p class="note">Average finish over the last five races, and average finish at this track (from past races here). Points for each driver's finish, F1 style.</p></div>`;
+      if (turn === 1) { const t = setTimeout(() => { const pick = left().map((id) => [id, exp[id] + r() * 2.2]).sort((a, b) => a[1] - b[1])[0][0]; theirs.push(pick); k++; show(); }, 650); stop = () => clearTimeout(t); }
+    };
+    stage.onclick = (e) => {
+      const b = e.target.closest("[data-gd]"); if (b && order[k] === 0) { mine.push(b.dataset.gd); k++; show(); return; }
+      if (e.target.closest("[data-gd-go]")) result();
+    };
+    const result = () => {
+      stage.onclick = null;
+      const perf = pool.map((id) => ({ id, v: roll[id].dnf ? 99 : exp[id] + roll[id].n + (roll[id].tangle ? 8 : 0) })).sort((a, b) => a.v - b.v);
+      const pos = Object.fromEntries(perf.map((x, i) => [x.id, roll[x.id].dnf ? null : i + 1]));
+      const pts = (list) => list.reduce((t, id) => t + (pos[id] ? PTS10[pos[id] - 1] || 0 : 0), 0);
+      const a = pts(mine), b = pts(theirs), win = a > b;
+      const luck = [...mine.map((id) => [id, "you"]), ...theirs.map((id) => [id, "app"])].map(([id, who]) => {
+        if (roll[id].dnf) return `${lastName(id)} (${who}) retired`;
+        if (roll[id].tangle) return `${lastName(id)} (${who}) caught in a first-lap tangle`;
+        const d = Math.round(exp[id]) - pos[id]; return Math.abs(d) >= 4 ? `${lastName(id)} (${who}) ${d > 0 ? "beat" : "fell short of"} the form guide by ${Math.abs(d)} places` : "";
+      }).filter(Boolean);
+      const line = (list) => list.slice().sort((x, y) => (pos[x] || 99) - (pos[y] || 99)).map((id) => `<li style="--tc:${col(id)}"><span class="led">${pos[id] ? "P" + pos[id] : "DNF"}</span><b>${esc(lastName(id))}</b><span class="led">${pos[id] ? PTS10[pos[id] - 1] || 0 : 0}</span></li>`).join("");
+      const detail = `<p class="pl-sub">${win ? "You beat the app" : a === b ? "Level with the app" : "The app wins this one"}: ${a}–${b}</p>
+        <div class="gd-res"><div><span class="kicker">YOUR TEAM · ${a}</span><ol>${line(mine)}</ol></div><div><span class="kicker">THE APP · ${b}</span><ol>${line(theirs)}</ol></div></div>
+        <div class="pl-card pw-luck"><span class="kicker">LUCK REPORT</span>${luck.length ? `<ul>${luck.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>A clean race: the form guide held.</p>"}</div>`;
+      finish(stage, "draft", seed, a, Math.round(a / 2) + (win ? 20 : 5), win && a - b >= 30 ? ["draftking"] : [], ch, mode, detail);
     };
     show();
   }

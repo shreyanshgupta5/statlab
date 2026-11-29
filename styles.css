@@ -1304,3 +1304,35 @@ html.story-open, html.story-open body { overflow: hidden; }
 .hw-go { display: block; margin-top: 10px; font-size: 13px; font-weight: 800; color: var(--fg); }
 .hw-link:active { opacity: .8; }
 .wk-strip[hidden] { display: none; }
+
+/* v92: Pit Wall and Grid Draft */
+.pw, .gd { display: flex; flex-direction: column; gap: 10px; }
+.pw-sc { padding: 8px 12px; border-radius: 10px; background: #F5B700; color: #111; font: 800 12px var(--display); text-align: center; letter-spacing: .04em; }
+.pw-tower { list-style: none; display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 14px; background: var(--card); }
+.pw-tower li { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px 62px; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; border-left: 3px solid var(--tc); }
+.pw-tower li.me { background: rgba(255,255,255,.1); } .pw-tower b { font: italic 800 14px var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-tower .led:last-child { text-align: right; font-size: 13px; }
+.pw-ty { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #888; font: 700 10px var(--num); font-style: normal; }
+.tS { border-color: #E8102E !important; } .tM { border-color: #F5C400 !important; } .tH { border-color: #E8E8E6 !important; }
+.pw-me { padding: 12px; border-radius: 14px; background: var(--card); } .pw-me b { display: block; font-size: 16px; margin: 2px 0 6px; } .pw-me small { color: var(--muted); }
+.pw-life { display: block; height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; margin-bottom: 6px; } .pw-life i { display: block; height: 100%; }
+.pw-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.pw-b { flex: 1; min-height: 44px; padding: 0 10px; border-radius: 12px; border: 3px solid var(--line); background: var(--card); color: var(--fg); font: 800 13px var(--display); cursor: pointer; }
+.pw-m { flex: 1; min-height: 38px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--soft, #B9BDC4); font: 700 12px var(--display); cursor: pointer; }
+.pw-m.on { background: #fff; color: #111; border-color: #fff; }
+.pw-alert { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 12px; background: rgba(245,183,0,.15); border-left: 3px solid #F5B700; } .pw-alert span { color: var(--soft, #B9BDC4); font-size: 13px; }
+.pw-go { align-self: stretch; justify-content: center; margin-top: 4px; }
+.pw-start .note { margin-top: 8px; }
+.pw-luck ul { margin: 6px 0 0 16px; font-size: 13px; color: var(--soft, #B9BDC4); } .pw-luck p { margin-top: 4px; font-size: 14px; }
+.gd-team { padding: 10px 12px; border-radius: 12px; background: var(--card); } .gd-team > div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.gd-chip { padding: 3px 8px; border-radius: 6px; border-left: 3px solid var(--tc); background: rgba(255,255,255,.06); font: italic 800 12px var(--display); text-transform: uppercase; }
+.gd-turn { font: italic 900 18px var(--display); text-transform: uppercase; }
+.gd-pool { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.gd-pool li { display: grid; grid-template-columns: 34px minmax(0, 1fr) 50px 50px 60px; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 10px; background: var(--card); border-left: 3px solid var(--tc); }
+.gd-pool b { display: flex; flex-direction: column; font: italic 800 13px var(--display); text-transform: uppercase; min-width: 0; } .gd-pool b small { font: 500 10px var(--mono); color: var(--muted); text-transform: none; }
+.gd-s { display: flex; flex-direction: column; align-items: flex-end; } .gd-s em { font-style: normal; font-size: 14px; } .gd-s small { font-size: 9px; color: var(--muted); }
+.gd-pool .pw-b { min-height: 34px; padding: 0 6px; font-size: 12px; }
+.gd-res { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; text-align: left; }
+.gd-res ol { list-style: none; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.gd-res li { display: grid; grid-template-columns: 38px minmax(0, 1fr) 24px; gap: 6px; padding: 5px 6px; border-radius: 8px; background: var(--card); border-left: 3px solid var(--tc); font-size: 12px; }
+.gd-res b { font: italic 800 12px var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

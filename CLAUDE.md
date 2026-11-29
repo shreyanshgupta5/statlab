@@ -33,6 +33,9 @@ Never add a workflow that pushes to `main` automatically.
   flags; quali results + team-mate gaps; race result, strategy, pit stops) and caches finished sessions in localStorage.
   One page (v75): stat tiles, then race / qualifying as they happen, then all practice sessions side by side (no prose).
   `#/weekend/m<meeting_key>` opens any past weekend (handy for testing; Qatar 2025 = m1275). practice.js is the offline fallback.
+- `play.js`: Play tab games (Lights Out, Higher or Lower, Guess the Track, Podium Predictor, and v92: Pit Wall, Grid Draft).
+  Pit Wall + Grid Draft mix skill and luck (~25–40% luck), are set at the next race (`gameRace`, safety-car odds from analysis.js),
+  are seeded so a challenge link gives a friend the same luck, and end with a luck report. AI: 2 smart, 2 average, 1 bold strategist.
 - `stories.js`: hand-written "burning" stories (label, date, cover, slides). New `id` = shows as unseen again.
 - `portraits.js` + `portraits/`: cartoon driver portraits (spec and style prompt: `content/faces/PORTRAITS.md` on the `content` branch).
 - `styles.css`: tokens (`--bg #0E0F12`, `--card`, `--fg`, `--red`) and versioned blocks appended at the end.
