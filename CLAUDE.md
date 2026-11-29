@@ -32,9 +32,11 @@ Never add a workflow that pushes to `main` automatically.
     Results (`viewResults`, `#/season/results/<round>/<fp1|fp2|fp3|sq|sprint|q|race>`): GP + session pill selects, then rows of
     pos · portrait on a team-colour tile · number + name / team · time + "gap 1st / prev" (race: gap + points). Race and
     qualifying come from data.js; other sessions (and rounds not yet in data.js) load live via `WEEKEND.sessionData(round, slug)`.
-    Standings (`viewStandings`, `#/season/standings[/teams]`): points + gap 1st/prev. Insights (`#/season/insights`) = the v87 charts: filter Season / R1…Rn (`#/season`, `#/season/r/N`); five sections (Race pace · Quali pace ·
-    Tyres · Results · Development), each = one chart (`hbars`/`lineChart`) under a headline that states the takeaway
-    (`viewSeasonSimple`, `viewSeasonRound`). Keep it simple: no deep tables. lab.js still feeds quali pace and development.
+    Standings (`viewStandings`, `#/season/standings[/teams]`): points + gap 1st/prev. Insights (v99, `#/season/insights`, `#/season/r/N`; one pill select Whole season / round): plain-language cards (`inCard`):
+    a question, the answer in big type, one sentence in everyday units (seconds a lap, seconds over a race, places gained),
+    a top-5 chart and the rest behind a tap. Season: race-day pace, one-lap pace, tyres, wins, form (last 5), development.
+    Round: who won (podium), race pace, pole, places gained, top-10 tyre strategy (`viewSeasonSimple`, `viewSeasonRound`).
+    Keep it simple: no percentages or deep tables. lab.js still feeds quali pace and development.
 - `weekend.js`: the Weekend tab (replaced News in v74). Reads OpenF1 live in the browser (CORS open, queued ~0.65s apart
   because the free API rate-limits), analyses each finished session (timesheet, long runs, ideal laps, speed trap, teams, tyres,
   flags; quali results + team-mate gaps; race result, strategy, pit stops) and caches finished sessions in localStorage.

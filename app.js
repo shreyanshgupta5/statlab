@@ -1,6 +1,6 @@
 /* ONE F1 (formerly Stat Lab) — mobile app shell: hash router + views. */
 (function () {
-  const APP_VERSION = "v98"; // keep in step with VERSION in sw.js
+  const APP_VERSION = "v99"; // keep in step with VERSION in sw.js
   const S = window.SEASON;
   const NEWS = window.NEWS || [];
   const PREVIEWS = window.PREVIEWS || {};
@@ -1243,11 +1243,6 @@
   const avgOf = (a) => { const b = a.filter((v) => v != null); return b.length ? b.reduce((x, y) => x + y, 0) / b.length : null; };
   const TEAMS = () => S.TEAMS.map((t) => t.id).filter((t) => team[t]);
 
-  function seasonFilter(cur) {
-    return `<div class="tchips lfilter reveal"><a class="lf ${!cur ? "on" : ""}" href="#/season/insights" ${!cur ? 'aria-current="true"' : ""}><b>Season</b><span class="mono">R1–${S.RESULTS.length}</span></a>${S.RESULTS.map((x) => { const c = raceByRound[x.round];
-      return `<a class="lf ${cur === x.round ? "on" : ""}" href="#/season/r/${x.round}" ${cur === x.round ? 'aria-current="true"' : ""}><b>${c.flag} ${esc(((S.RACE_INFO || {})[x.round] || {}).short || "")}</b><span class="mono">R${x.round}</span></a>`; }).join("")}</div>`;
-  }
-  const seasonNav = (withDev) => `<nav class="sn-nav reveal">${[["sn-race", "Race pace"], ["sn-quali", "Quali pace"], ["sn-tyres", "Tyres"], ["sn-results", "Results"], ...(withDev ? [["sn-dev", "Development"]] : [])].map(([id, t]) => `<button type="button" data-jump="${id}">${t}</button>`).join("")}</nav>`;
 
 
   /* ---------- v80: Archive tab: every past season as a story (archive.js, tools/build_archive.py) ---------- */
@@ -1316,75 +1311,106 @@
     const rounds = S.RESULTS.map((r) => r.round);
     return TEAMS().map((t) => ({ t, v: avgOf(rounds.map((r) => get(t, r))) })).filter((x) => x.v != null).sort((a, b) => a.v - b.v);
   }
+  /* ---------- v99: Insights = plain-language cards: a question, the answer, one short chart (top 5, the rest on tap) ---------- */
+  const s2 = (v) => v.toFixed(2) + "s";
+  function inCard(q, answer, col, why, chart, all, allLabel) {
+    return `<section class="in-card reveal"><span class="in-q">${q}</span><h3 class="in-a" style="--tc:${col}">${answer}</h3>${why ? `<p class="in-why">${why}</p>` : ""}${chart}
+      ${all ? `<details class="in-more"><summary>${allLabel}</summary>${all}</details>` : ""}</section>`;
+  }
+  function inPicker(cur) {
+    return `<div class="sr-pills reveal"><label class="sr-pill"><select data-sr-go="insights" aria-label="Whole season or one race">
+      <option value="" ${!cur ? "selected" : ""}>Whole season</option>${[...S.RESULTS].reverse().map((x) => { const c = raceByRound[x.round];
+        return `<option value="${x.round}" ${cur === x.round ? "selected" : ""}>${c.flag} R${x.round} ${esc(c.name.replace(/ Grand Prix$/, ""))}</option>`; }).join("")}</select></label></div>`;
+  }
+  // average over the season of (team's value − best team's value), per round, in seconds
+  function teamGapSec(perRound) {
+    const acc = {};
+    S.RESULTS.forEach((res) => { const m = perRound(res.round); if (!m) return; const vals = Object.values(m).filter((v) => v != null); if (vals.length < 5) return;
+      const best = Math.min(...vals); Object.entries(m).forEach(([t, v]) => { if (v != null && team[t]) (acc[t] = acc[t] || []).push(v - best); }); });
+    return Object.entries(acc).filter(([, a]) => a.length >= 3).map(([t, a]) => ({ t, v: a.reduce((x, y) => x + y, 0) / a.length })).sort((a, b) => a.v - b.v);
+  }
+  const poleTime = (r) => { const q = ((S.QUALI_DETAIL || {})[r] || [])[0]; return q ? q.best || q.q3 || q.q2 || q.q1 : null; };
   function viewSeasonSimple() {
-    const LB = S.LAB || { teams: {} }, rounds = S.RESULTS.map((r) => r.round);
-    const sec = (id, kicker, title, body, note) => `<section id="${id}" class="sn-sec">${sectionHead(kicker, title, note ? `<p class="note">${note}</p>` : "")}${body}</section>`;
+    const LB = S.LAB || { teams: {} }, rounds = S.RESULTS.map((r) => r.round), n = rounds.length;
+    const avgLaps = Math.round(avgOf(rounds.map((r) => raceByRound[r].laps)) || 57);
+    const teamBars = (list, fmt) => hbars(list.map((x, i) => ({ label: tName(x.t), v: x.v, col: tCol(x.t), txt: fmt(x, i) })));
     let html = "";
-    // 1. race pace
-    const rp = teamAvg((t, r) => (PACE[r] && PACE[r].teams[t] ? PACE[r].teams[t].g : null));
-    if (rp.length > 1) html += sec("sn-race", "Race pace · Sundays", `${esc(tName(rp[0].t))} had the fastest race car`,
-      hbars(rp.map((x) => ({ label: tName(x.t), v: x.v, col: tCol(x.t), txt: pct(x.v - rp[0].v) }))),
-      `${esc(tName(rp[1].t))} next, ${(rp[1].v - rp[0].v).toFixed(2)}% slower over a typical race lap. Average of all ${rounds.length} races.`);
-    // 2. quali pace
-    const qp = teamAvg((t, r) => (LB.teams[t] && LB.teams[t].pace[r] != null ? LB.teams[t].pace[r] : null));
-    if (qp.length > 1) html += sec("sn-quali", "Quali pace · Saturdays", `${esc(tName(qp[0].t))} had the fastest qualifying car`,
-      hbars(qp.map((x) => ({ label: tName(x.t), v: x.v, col: tCol(x.t), txt: pct(x.v - qp[0].v) }))),
-      `${qp.slice(1, 4).map((x) => esc(tName(x.t))).join(", ")} were split by ${(qp[3] ? qp[3].v - qp[1].v : 0).toFixed(2)}% behind.`);
-    // 3. tyres
+    // 1. race pace, in seconds per lap
+    const rp = teamGapSec((r) => PACE[r] && Object.fromEntries(Object.entries(PACE[r].teams).map(([t, x]) => [t, x.p])));
+    if (rp.length > 1) { const d = rp[1].v - rp[0].v, f = (x, i) => (i ? "+" + s2(x.v) : "fastest");
+      html += inCard("Who has the fastest car on race day?", `${esc(tName(rp[0].t))}`, tCol(rp[0].t),
+        `On a typical race lap ${esc(tName(rp[0].t))} were <b>${s2(d)} faster</b> than ${esc(tName(rp[1].t))}. Over a ${avgLaps}-lap race that adds up to about <b>${Math.round(d * avgLaps)} seconds</b>.`,
+        teamBars(rp.slice(0, 5), f), teamBars(rp, f), `All ${rp.length} teams`); }
+    // 2. qualifying: fastest car on Saturdays + how often it was the quickest
+    const qp = teamGapSec((r) => { const pt = poleTime(r); return pt && Object.fromEntries(Object.keys(LB.teams).map((t) => [t, LB.teams[t].pace[r] != null ? pt * (1 + LB.teams[t].pace[r] / 100) : null])); });
+    if (qp.length > 1) { const tops = qp.map((x) => ({ ...x, k: rounds.filter((r) => LB.teams[x.t] && LB.teams[x.t].rank && LB.teams[x.t].rank[r] === 1).length }));
+      const f = (x, i) => (i ? "+" + s2(x.v) : "fastest");
+      html += inCard("Who has the fastest car over one lap?", `${esc(tName(qp[0].t))}`, tCol(qp[0].t),
+        `The quickest car in qualifying <b>${tops[0].k} times out of ${n}</b>, and on average <b>${s2(qp[1].v - qp[0].v)}</b> clear of ${esc(tName(qp[1].t))}.`,
+        teamBars(qp.slice(0, 5), f), teamBars(qp, f), `All ${qp.length} teams`); }
+    // 3. tyres: time lost to wear over a 20-lap stint vs the average car
     const tg = teamAvg((t, r) => (PACE[r] && PACE[r].teams[t] ? PACE[r].teams[t].deg : null));
-    if (tg.length > 1) html += sec("sn-tyres", "Tyre wear · vs the field", `${esc(tName(tg[0].t))} kindest on tyres, ${esc(tName(tg[tg.length - 1].t))} hardest`,
-      hbars(tg.map((x) => ({ label: tName(x.t), v: x.v, col: tCol(x.t), txt: sgn(x.v) })), { diverge: true }),
-      "Seconds per lap lost to tyre wear compared with the field. Left = kinder on tyres.");
-    // 4. results: wins + points race
+    if (tg.length > 1) { const st = (v) => v * 190, mean = avgOf(tg.map((x) => st(x.v)));
+      const f = (x) => { const d = st(x.v) - mean; return Math.abs(d) < 0.05 ? "average" : `${Math.abs(d).toFixed(1)}s ${d < 0 ? "better" : "worse"}`; };
+      const bars = (list) => hbars(list.map((x) => ({ label: tName(x.t), v: x.v, col: tCol(x.t), txt: f(x) })));
+      html += inCard("Who looks after their tyres best?", `${esc(tName(tg[0].t))}`, tCol(tg[0].t),
+        `Tyres get slower as they wear. Over a 20-lap stint ${esc(tName(tg[0].t))} lose about <b>${Math.abs(st(tg[0].v) - mean).toFixed(1)}s less</b> than the average car; ${esc(tName(tg[tg.length - 1].t))} lose the most.`,
+        bars(tg.slice(0, 5)), bars(tg), `All ${tg.length} teams`); }
+    // 4. wins
     const wins = {}; S.RESULTS.forEach((res) => { const w = (res.race || []).find((x) => x.pos === 1); if (w) wins[w.id] = (wins[w.id] || 0) + 1; });
     const W = Object.entries(wins).sort((a, b) => b[1] - a[1]);
-    const top = DS.slice(0, 6).map((d) => d.id), n = rounds.length, cum = (id) => { let c = 0; return S.RESULTS.map((res) => (c += ((res.race || []).find((y) => y.id === id) || {}).points || 0)); };
-    const pts = top.map((id) => ({ col: dCol(id), name: lastName(id), vals: cum(id), on: true }));
-    const pmax = Math.max(...pts.map((p) => p.vals[n - 1])) || 1;
-    // points race drawn with the line helper: it puts lower values at the top, so feed "points behind the leader's final total"
-    const ptsChart = lineChart(rounds, pts.map((p) => ({ ...p, vals: p.vals.map((v) => pmax - v) })), (v) => Math.round(pmax - v));
-    if (W.length) html += sec("sn-results", "Results · wins", `${esc(lastName(W[0][0]))} won ${W[0][1]} of ${n} races`,
-      hbars(W.map(([id, k]) => ({ label: lastName(id), v: k, col: dCol(id), txt: k + (k === 1 ? " win" : " wins") })), { fromZero: true }) +
-      `${sectionHead("Grand Prix points · top 6", `${esc(lastName(DS[0].id))} leads by ${DS[0].points - DS[1].points}`)}${ptsChart}`,
-      `${W.length} different winners this season.`);
-    // 5. development: early vs late season qualifying gap
-    const dev = TEAMS().filter((t) => LB.teams[t] && LB.teams[t].phase).map((t) => ({ t, d: LB.teams[t].phase.early.pace - LB.teams[t].phase.late.pace })).sort((a, b) => b.d - a.d);
-    if (dev.length > 1) html += sec("sn-dev", `Development · R${LB.early[0]}–${LB.early[1]} vs R${LB.late[0]}–${LB.late[1]}`, `${esc(tName(dev[0].t))} improved the most`,
-      hbars(dev.map((x) => ({ label: tName(x.t), v: -x.d, col: tCol(x.t), txt: (x.d >= 0 ? "▲ " : "▼ ") + Math.abs(x.d).toFixed(2) + "%" })), { diverge: true }),
-      "Change in qualifying gap to the fastest car from the first seven races to the last seven. Left = closed the gap, right = fell back.");
-    return `<div class="season lab">
-      <div class="page-title reveal"><span class="kicker">2026 · ${n} rounds</span><h1>Season</h1></div>
-      ${seasonFilter(0)}${seasonNav(true)}${html}
+    if (W.length) html += inCard("Who is winning the races?", `${esc(lastName(W[0][0]))}, ${W[0][1]} wins`, dCol(W[0][0]),
+      `${W[0][1]} of the ${n} Grands Prix so far. <b>${W.length} different drivers</b> have won this year.`,
+      hbars(W.map(([id, k]) => ({ label: lastName(id), v: k, col: dCol(id), txt: k + (k === 1 ? " win" : " wins") })), { fromZero: true }));
+    // 5. form: points over the last five races
+    const last5 = S.RESULTS.slice(-5), form = {};
+    last5.forEach((res) => (res.race || []).forEach((x) => { form[x.id] = (form[x.id] || 0) + (x.points || 0); }));
+    const F = Object.entries(form).filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1]);
+    if (F.length > 1) html += inCard(`Who is in form? · last 5 races`, `${esc(lastName(F[0][0]))}`, dCol(F[0][0]),
+      `<b>${F[0][1]} points</b> from R${last5[0].round}–R${last5[last5.length - 1].round}, ${F[0][1] - F[1][1]} more than ${esc(lastName(F[1][0]))}. Grand Prix points only.`,
+      hbars(F.slice(0, 5).map(([id, p]) => ({ label: lastName(id), v: p, col: dCol(id), txt: p + " pts" })), { fromZero: true }),
+      hbars(F.map(([id, p]) => ({ label: lastName(id), v: p, col: dCol(id), txt: p + " pts" })), { fromZero: true }), "Everyone who scored");
+    // 6. development: qualifying gap early vs late season, in seconds
+    const lp = avgOf(rounds.map(poleTime)) || 90;
+    const dev = TEAMS().filter((t) => LB.teams[t] && LB.teams[t].phase).map((t) => ({ t, d: (LB.teams[t].phase.early.pace - LB.teams[t].phase.late.pace) / 100 * lp })).sort((a, b) => b.d - a.d);
+    if (dev.length > 1) { const bars = (list) => hbars(list.map((x) => ({ label: tName(x.t), v: -x.d, col: tCol(x.t), txt: x.d >= 0 ? `▲ ${s2(x.d)}` : `▼ ${s2(-x.d)}` })));
+      const worst = dev[dev.length - 1];
+      html += inCard("Who has improved their car the most?", `${esc(tName(dev[0].t))}`, tCol(dev[0].t),
+        `Comparing races ${LB.early[0]}–${LB.early[1]} with races ${LB.late[0]}–${LB.late[1]}, ${esc(tName(dev[0].t))} closed the gap to the fastest car by <b>${s2(dev[0].d)} a lap</b>.${worst.d < 0 ? ` ${esc(tName(worst.t))} fell back the most.` : ""}`,
+        bars(dev.slice(0, 5)), bars(dev), `All ${dev.length} teams`); }
+    return `<div class="season lab">${inPicker(0)}<p class="in-intro reveal">The 2026 season so far, in six questions.</p>${html}
       <p class="foot">Data: OpenF1 laps and qualifying, race results · race pace and tyre wear from clean laps only · unofficial fan project.</p></div>`;
   }
   function viewSeasonRound(r) {
     const c = raceByRound[r], res = S.RESULTS.find((x) => x.round === r) || { race: [] }, P = PACE[r], QD = (S.QUALI_DETAIL || {})[r] || [], RD = (S.RACE_DETAIL || {})[r] || {};
     const ln = (id) => (driver[id] ? driver[id].last : id);
-    const sec = (id, kicker, title, body, note) => `<section id="${id}" class="sn-sec">${sectionHead(kicker, title, note ? `<p class="note">${note}</p>` : "")}${body}</section>`;
     let html = "";
+    const race = (res.race || []).filter((x) => x.pos).sort((a, b) => a.pos - b.pos), w = race[0], p2 = race[1];
+    if (w) html += inCard("Who won?", `${esc(ln(w.id))}`, dCol(w.id),
+      p2 && typeof p2.gap === "number" ? `By <b>${p2.gap.toFixed(3)}s</b> from ${esc(ln(p2.id))}${w.grid ? (w.grid === 1 ? ", from pole" : `, after starting P${w.grid}`) : ""}.` : "",
+      `<ol class="in-podium">${race.slice(0, 3).map((x) => `<li style="--tc:${dCol(x.id)}"><span class="num">P${x.pos}</span><b>${esc(ln(x.id))}</b><small class="num">${x.pos === 1 ? "Winner" : typeof x.gap === "number" ? "+" + x.gap.toFixed(3) + "s" : esc(x.gapText || "")}</small></li>`).join("")}</ol>
+       <a class="sr-more" href="#/season/results/${r}/race">Full result →</a>`);
     const rp = P ? Object.entries(P.drivers).map(([id, d]) => ({ id, ...d })).sort((a, b) => a.p - b.p) : [];
-    if (rp.length > 1) html += sec("sn-race", "Race pace · clean laps", `${esc(ln(rp[0].id))} had the best race pace`,
-      hbars(rp.slice(0, 10).map((d, i) => ({ label: ln(d.id), v: d.p, col: dCol(d.id), txt: i ? "+" + d.g.toFixed(3) + "s" : lapTime(d.p) }))),
-      `Typical lap, top 10. ${esc(ln(rp[1].id))} ${rp[1].g.toFixed(3)}s slower per lap.`);
-    const lastQ = (x) => x.q3 ?? x.q2 ?? x.q1 ?? x.best;
+    if (rp.length > 1) { const best = rp[0].p, bars = (list) => hbars(list.map((d, i) => ({ label: ln(d.id), v: d.p, col: dCol(d.id), txt: i ? "+" + s2(d.p - best) : "fastest" })));
+      html += inCard("Who was fastest in the race?", `${esc(ln(rp[0].id))}`, dCol(rp[0].id),
+        `Typical clean lap, ignoring pit stops and safety cars. ${esc(ln(rp[1].id))} was <b>${s2(rp[1].p - best)} a lap</b> slower.`, bars(rp.slice(0, 5)), bars(rp.slice(0, 20)), "Show 20 drivers"); }
+    const lastQ = (x) => x.best ?? x.q3 ?? x.q2 ?? x.q1;
     const q = QD.filter((x) => x.pos && lastQ(x)).sort((a, b) => a.pos - b.pos);
-    if (q.length > 1) { const b = (x) => x.best ?? lastQ(x), pole = b(q[0]);
-      html += sec("sn-quali", "Qualifying · top 10", `${esc(ln(q[0].id))} on pole by ${(b(q[1]) - pole).toFixed(3)}s`,
-        hbars(q.slice(0, 10).map((x, i) => ({ label: ln(x.id), v: b(x), col: dCol(x.id), txt: i ? "+" + (b(x) - pole).toFixed(3) + "s" : lapTime(pole) })))); }
-    if (P) { const tg = Object.entries(P.teams).filter(([, x]) => x.deg != null).sort((a, b) => a[1].deg - b[1].deg);
-      const order = (res.race || []).filter((x) => x.pos).sort((a, b) => a.pos - b.pos).slice(0, 10).map((x) => x.id), L = RD.laps || 1, TYc = { S: "#E8102E", M: "#F5C400", H: "#E8E8E6", I: "#2FB34A", W: "#2F7BE0" };
-      const strat = RD.stints ? `<div class="wk-strat reveal">${order.map((id) => `<div><b>${esc(ln(id))}</b><span class="wk-bar">${(RD.stints[id] || []).map(([cpd, a, b2]) => `<i style="left:${(a - 1) / L * 100}%;width:${(b2 - a + 1) / L * 100}%;--ty:${TYc[cpd] || "#888"}"></i>`).join("")}</span><span class="mono dim r">${Math.max(0, (RD.stints[id] || []).length - 1)}</span></div>`).join("")}</div>` : "";
-      if (tg.length > 1) html += sec("sn-tyres", "Tyres", `${esc(tName(tg[0][0]))} kindest on tyres, ${esc(tName(tg[tg.length - 1][0]))} hardest`,
-        hbars(tg.map(([t, x]) => ({ label: tName(t), v: x.deg, col: tCol(t), txt: sgn(x.deg) })), { diverge: true }) + (strat ? `${sectionHead("Top 10 · stints", "Strategy", `<p class="note">Red soft, yellow medium, white hard; number = stops.</p>`)}${strat}` : ""),
-        "Seconds per lap lost to tyre wear vs the field. Left = kinder."); }
+    if (q.length > 1) { const pole = lastQ(q[0]), bars = (list) => hbars(list.map((x, i) => ({ label: ln(x.id), v: lastQ(x), col: dCol(x.id), txt: i ? "+" + (lastQ(x) - pole).toFixed(3) + "s" : lapTime(pole) })));
+      html += inCard("Who took pole?", `${esc(ln(q[0].id))}`, dCol(q[0].id), `By <b>${(lastQ(q[1]) - pole).toFixed(3)}s</b> from ${esc(ln(q[1].id))}.`,
+        bars(q.slice(0, 5)), bars(q.slice(0, 10)), "Show the top 10"); }
     const fin = (res.race || []).filter((x) => x.pos && x.grid).map((x) => ({ id: x.id, d: x.grid - x.pos, g: x.grid, p: x.pos })).sort((a, b) => b.d - a.d);
-    const w = (res.race || []).find((x) => x.pos === 1), s2 = (res.race || []).find((x) => x.pos === 2);
-    if (w) html += sec("sn-results", "Result", `${esc(ln(w.id))} won${s2 && s2.gap != null ? ` by ${(+s2.gap).toFixed(3)}s` : ""}${fin[0] && fin[0].d > 0 ? ` · ${esc(ln(fin[0].id))} gained ${fin[0].d}` : ""}`,
-      hbars(fin.filter((x) => x.d !== 0).slice(0, 5).concat(fin.filter((x) => x.d < 0).slice(-3)).filter((x, i, a) => a.indexOf(x) === i).map((x) => ({ label: ln(x.id), v: x.d, col: dCol(x.id), txt: `P${x.g}→P${x.p}` })), { diverge: true }) +
-      `<a class="wk-more reveal" href="#/race/${r}">Full race: laps, gaps, overtakes →</a>`, "Biggest climbers and fallers from grid to flag.");
-    return `<div class="season lab">
-      <div class="page-title reveal"><span class="kicker">Round ${r} · ${esc(c.place || "")}</span><h1>${c.flag} ${esc(c.name.replace(/ Grand Prix$/, ""))}</h1></div>
-      ${seasonFilter(r)}${seasonNav(false)}${html}
+    if (fin.length && fin[0].d > 0) { const up = fin.filter((x) => x.d > 0).slice(0, 3), down = fin.filter((x) => x.d < 0).slice(-3).reverse();
+      const li = (x) => `<li style="--tc:${dCol(x.id)}"><b>${esc(ln(x.id))}</b><span class="num">P${x.g} → P${x.p}</span><em class="num ${x.d > 0 ? "up" : "dn"}">${x.d > 0 ? "▲" : "▼"} ${Math.abs(x.d)}</em></li>`;
+      html += inCard("Who gained the most places?", `${esc(ln(fin[0].id))}, +${fin[0].d}`, dCol(fin[0].id), `From P${fin[0].g} on the grid to P${fin[0].p} at the flag.`,
+        `<ul class="in-moves">${up.map(li).join("")}${down.length ? `<li class="in-sep">Lost the most</li>${down.map(li).join("")}` : ""}</ul>`); }
+    if (RD.stints) { const order = race.slice(0, 10).map((x) => x.id), L = RD.laps || 1, TYc = { S: "#E8102E", M: "#F5C400", H: "#E8E8E6", I: "#2FB34A", W: "#2F7BE0" };
+      const stops = order.map((id) => Math.max(0, (RD.stints[id] || []).length - 1)), one = stops.filter((k) => k === 1).length;
+      html += inCard("How did the top 10 use their tyres?", one >= 6 ? "Mostly one stop" : one >= 3 ? "A mix of one and two stops" : "Mostly two stops or more", "#E8E8E6",
+        `Each bar is the race from start to finish; the colour shows the tyre: <span class="in-ty" style="--ty:#E8102E">soft</span> <span class="in-ty" style="--ty:#F5C400">medium</span> <span class="in-ty" style="--ty:#E8E8E6">hard</span>. Number = pit stops.`,
+        `<div class="wk-strat reveal">${order.map((id) => `<div><b>${esc(ln(id))}</b><span class="wk-bar">${(RD.stints[id] || []).map(([cpd, a, b2]) => `<i style="left:${(a - 1) / L * 100}%;width:${(b2 - a + 1) / L * 100}%;--ty:${TYc[cpd] || "#888"}"></i>`).join("")}</span><span class="mono dim r">${Math.max(0, (RD.stints[id] || []).length - 1)}</span></div>`).join("")}</div>`); }
+    return `<div class="season lab">${inPicker(r)}<div class="sr-title reveal"><span class="kicker">Round ${r} · ${esc(c.place || "")}</span><b>${c.flag} ${esc(c.name)}</b></div>${html}
+      <a class="sr-more" href="#/race/${r}">Full race analysis: laps, gaps, overtakes →</a>
       <p class="foot">Data: OpenF1 laps and stints, qualifying and results · unofficial fan project.</p></div>`;
   }
 
@@ -1628,7 +1654,7 @@
     // Season tab: the GP / session / standings pills, and sessions that load live from OpenF1
     app.querySelectorAll("[data-sr-go]").forEach((sl) => sl.addEventListener("change", () => {
       const k = sl.dataset.srGo, r = app.querySelector('[data-sr-go="round"]');
-      location.hash = k === "standings" ? `#/season/standings${sl.value === "teams" ? "/teams" : ""}` : k === "round" ? `#/season/results/${sl.value}` : `#/season/results/${r.value}/${sl.value}`; }));
+      location.hash = k === "insights" ? (sl.value ? `#/season/r/${sl.value}` : "#/season/insights") : k === "standings" ? `#/season/standings${sl.value === "teams" ? "/teams" : ""}` : k === "round" ? `#/season/results/${sl.value}` : `#/season/results/${r.value}/${sl.value}`; }));
     const srl = app.querySelector("[data-sr-live]");
     if (srl) {
       const [r, sl] = srl.dataset.srLive.split("/");
