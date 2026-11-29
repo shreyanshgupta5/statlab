@@ -19,7 +19,7 @@ Never add a workflow that pushes to `main` automatically.
   Tapping a session's top 3 on Home opens `#/weekend/<fp1|fp2|fp3|sq|sprint|q|race>`: that one session in full
   (qualifying = Q1/Q2/Q3 table, team-mate gaps, speed trap, team order, conditions). `#/weekend` alone still opens the all-sessions page.
 - More (v96, `viewMore`): sections Seasons · Drivers · Teams · Legends · Compare (`#/more/<section>`, `#/more/drivers/<id>`,
-  `#/more/teams/<id>`, `#/more/compare/<a>/<b>`). Drivers/Teams/Legends/Compare read alltime.js (career totals for every podium
+  `#/more/teams/<id>`, `#/more/compare/<a>/<b>`; v97: Compare has a search box per driver plus the dropdown). Drivers/Teams/Legends/Compare read alltime.js (career totals for every podium
   finisher, champion and current driver; poles = started from pole). Seasons (`viewArchive`, `archiveStories`): every season 1950–last year as a story circle (champion, title fight, constructors,
   winners) plus all-time record stories, played in the home story viewer. Data: archive.js from `tools/build_archive.py` (Jolpica).
 - `app.js`: everything else (routes `#/`, `#/weekend`, `#/play`, `#/season`, `#/news/ID` (articles, no tab), `#/race/N`, `#/driver/ID`, `#/welcome`, …).

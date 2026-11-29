@@ -1,6 +1,6 @@
 /* ONE F1 (formerly Stat Lab) — mobile app shell: hash router + views. */
 (function () {
-  const APP_VERSION = "v96"; // keep in step with VERSION in sw.js
+  const APP_VERSION = "v97"; // keep in step with VERSION in sw.js
   const S = window.SEASON;
   const NEWS = window.NEWS || [];
   const PREVIEWS = window.PREVIEWS || {};
@@ -1467,6 +1467,7 @@
     const D = AT().drivers, ids = Object.keys(D).sort((p, q) => D[p].n.split(" ").slice(-1)[0].localeCompare(D[q].n.split(" ").slice(-1)[0]));
     a = D[a] ? a : "hamilton"; b = D[b] ? b : "michael_schumacher";
     const A = D[a], B = D[b], sel = (cur, side) => `<select data-mo-cmp="${side}">${ids.map((id) => `<option value="${id}" ${id === cur ? "selected" : ""}>${esc(D[id].n)}</option>`).join("")}</select>`;
+    const find = (side) => `<div class="mo-find"><input type="search" placeholder="Search a driver" data-mo-find="${side}" aria-label="Search driver ${side === "a" ? 1 : 2}" autocomplete="off"><ul class="mo-hits" data-mo-hits="${side}" hidden></ul></div>`;
     const rows = [["World titles", (x) => x.titles.length], ["Wins", (x) => x.wins], ["Podiums", (x) => x.podiums], ["Poles", (x) => x.poles], ["Starts", (x) => x.starts],
       ["Win rate", (x) => pctOf(x.wins, x.starts), "%"], ["Podium rate", (x) => pctOf(x.podiums, x.starts), "%"], ["Pole rate", (x) => pctOf(x.poles, x.starts), "%"], ["Seasons", (x) => x.seasons.length]];
     let ta = 0, tb = 0;
@@ -1474,7 +1475,7 @@
       return `<div class="mo-cr"><span class="mono ${va > vb ? "hot" : ""}">${va}${u || ""}</span><span class="mo-cb l"><i style="width:${(va / mx) * 100}%"></i></span><b>${k}</b><span class="mo-cb"><i style="width:${(vb / mx) * 100}%"></i></span><span class="mono ${vb > va ? "hot" : ""}">${vb}${u || ""}</span></div>`; }).join("");
     const verdict = ta === tb ? "Dead level" : `${(ta > tb ? A : B).n.split(" ").slice(-1)[0]} leads ${Math.max(ta, tb)}–${Math.min(ta, tb)}`;
     return `${sectionHead("Head to head · career stats", "Compare")}
-      <div class="mo-pick"><div>${faceAT(a, 64)}${sel(a, "a")}</div><span class="mo-vs">VS</span><div>${faceAT(b, 64)}${sel(b, "b")}</div></div>
+      <div class="mo-pick"><div>${faceAT(a, 64)}${find("a")}${sel(a, "a")}</div><span class="mo-vs">VS</span><div>${faceAT(b, 64)}${find("b")}${sel(b, "b")}</div></div>
       <div class="mo-verdict"><span class="kicker">On titles, wins, podiums, poles and the three rates</span><b>${esc(verdict)}</b></div>
       <div class="mo-cmp">${body}</div>
       <p class="note">Poles = started the race from pole (grid data, can differ slightly from official pole counts in early decades). Rates are per race start. Points systems and season lengths changed a lot over the years, so totals favour modern drivers; the rates level that out a little.</p>`;
@@ -1545,6 +1546,20 @@
     if (ms) ms.addEventListener("input", () => { const q = norm(ms.value.trim()); app.querySelectorAll("[data-mo-name]").forEach((li) => { li.hidden = !!q && !li.dataset.moName.includes(q); }); });
     app.querySelectorAll("[data-mo-cmp]").forEach((sl) => sl.addEventListener("change", () => {
       location.hash = `#/more/compare/${app.querySelector('[data-mo-cmp="a"]').value}/${app.querySelector('[data-mo-cmp="b"]').value}`; }));
+    // Compare: type to search either driver; a tap on a hit swaps them in
+    app.querySelectorAll("[data-mo-find]").forEach((inp) => {
+      const side = inp.dataset.moFind, ul = app.querySelector(`[data-mo-hits="${side}"]`), D = (window.ALLTIME || {}).drivers || {};
+      const go = (id) => { const a = app.querySelector('[data-mo-cmp="a"]').value, b = app.querySelector('[data-mo-cmp="b"]').value;
+        location.hash = side === "a" ? `#/more/compare/${id}/${b}` : `#/more/compare/${a}/${id}`; };
+      inp.addEventListener("input", () => {
+        const q = norm(inp.value.trim());
+        const hits = q ? Object.keys(D).filter((id) => norm(D[id].n).includes(q)).sort((p, r) => D[r].wins - D[p].wins).slice(0, 6) : [];
+        ul.innerHTML = hits.map((id) => `<li><button type="button" data-id="${id}">${esc(D[id].n)}<small>${D[id].titles.length ? D[id].titles.length + "× champion · " : ""}${D[id].wins} wins</small></button></li>`).join("") || (q ? `<li class="mo-none">No driver found</li>` : "");
+        ul.hidden = !q;
+      });
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { const f = ul.querySelector("button"); if (f) go(f.dataset.id); } });
+      ul.addEventListener("click", (e) => { const bt = e.target.closest("button[data-id]"); if (bt) go(bt.dataset.id); });
+    });
     const pa = document.getElementById("pa"), pb = document.getElementById("pb");
     if (pa && pb) {
       const rd = pa.closest(".pickers").dataset.round; // Stat Lab: stay on the race tab when switching drivers

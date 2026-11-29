@@ -1354,3 +1354,12 @@ html.story-open, html.story-open body { overflow: hidden; }
 .mo-cr b { text-align: center; font-size: 11px; color: var(--soft, #B9BDC4); } .mo-cr .mono { font-size: 15px; font-weight: 700; } .mo-cr .mono:last-child { text-align: right; } .mo-cr .hot { color: #F5B700; }
 .mo-cb { height: 10px; border-radius: 5px; background: rgba(255,255,255,.06); overflow: hidden; display: flex; } .mo-cb.l { justify-content: flex-end; }
 .mo-cb i { display: block; height: 100%; background: #fff; border-radius: 5px; } .mo-cb.l i { background: var(--red); }
+
+/* v97: Compare driver search */
+.mo-find { position: relative; width: 100%; }
+.mo-find input { width: 100%; min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font: 500 13px var(--display); }
+.mo-hits { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); list-style: none; margin: 0; padding: 4px; border-radius: 12px; background: #1B1D22; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.mo-hits button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: none; color: var(--fg); font: 700 13px var(--display); text-align: left; }
+.mo-hits button:active, .mo-hits button:hover { background: rgba(255,255,255,.06); }
+.mo-hits small { font: 500 10px var(--mono); color: var(--muted); }
+.mo-none { padding: 8px; font-size: 12px; color: var(--muted); }
