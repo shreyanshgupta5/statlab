@@ -1416,3 +1416,21 @@ html.story-open, html.story-open body { overflow: hidden; }
 .sr-ph { position: relative; }
 .sr-ph .portrait { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }
 .sr-ph .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; object-position: center 30%; border-radius: 0; box-shadow: none; background: none; }
+
+/* v105: Lights Out start types: picker, amber abort lights, clutch wheelspin meter */
+.pl-stypes { display: grid; gap: 8px; margin: 14px 0 4px; }
+.pl-stypes button { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--fg); text-align: left; }
+.pl-stypes button b { font: italic 800 16px var(--display); text-transform: uppercase; } .pl-stypes button span { font-size: 12.5px; color: var(--muted); }
+.pl-stypes button.on { border-color: var(--red); background: color-mix(in srgb, var(--red) 12%, var(--card)); }
+.pl-stypes button.on b::after { content: " ✓"; color: var(--red); }
+.pl-stypes button:disabled { opacity: .35; }
+.pl-stype { display: block; margin-top: 8px; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); text-align: center; }
+.pl-lamp.amber i { background: radial-gradient(circle at 40% 35%, #FFE2A0, #FFB000 45%, #B06A00); box-shadow: 0 0 18px #FFB000, 0 0 40px rgba(255,176,0,.5); animation: plAmber .4s steps(1) infinite; }
+@keyframes plAmber { 50% { opacity: .25; } }
+.pl-spin { margin-top: 12px; }
+.pl-spin-bar { position: relative; height: 26px; border-radius: 13px; overflow: hidden; background: linear-gradient(90deg, #3A2A10, #1A1C22 30%, #1A1C22 70%, #4A1414); }
+.pl-spin-g { position: absolute; left: 38%; width: 24%; top: 0; bottom: 0; background: rgba(91,227,143,.28); border-left: 2px solid var(--up); border-right: 2px solid var(--up); }
+.pl-spin-n { position: absolute; top: 2px; bottom: 2px; width: 6px; margin-left: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 10px #fff; }
+.pl-spin-n.hi { background: var(--red); box-shadow: 0 0 10px var(--red); } .pl-spin-n.lo { background: var(--amber); box-shadow: 0 0 10px var(--amber); } .pl-spin-n.ok { background: var(--up); box-shadow: 0 0 10px var(--up); }
+.pl-spin-l { display: flex; justify-content: space-between; margin-top: 4px; font: 600 10px var(--mono); text-transform: uppercase; color: var(--muted); }
+.pl-pad { -webkit-touch-callout: none; touch-action: none; }

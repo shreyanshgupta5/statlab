@@ -32,7 +32,7 @@ window.PLAY_INIT = function (ctx) {
   const avatar = (size, liv = P.livery) => { const L = (LIVERIES[liv] || LIVERIES.rookie).c; return helmet("__me", { size, look: 4, colors: [L[0], L[1], L[2], "#EFC29C", "#5A4632", "focus"] }); };
 
   const GAMES = {
-    lights: { name: "Lights Out", lvl: 1, tag: "Reaction", blurb: "Five red lights. Go when they go out. F1 drivers react in about 0.2 s.", unit: "ms", lower: true },
+    lights: { name: "Lights Out", lvl: 1, tag: "Reaction", blurb: "Five red lights. Go when they go out. F1 drivers react in about 0.2 s. Pick your start type below.", unit: "ms", lower: true },
     hilo: { name: "Higher or Lower", lvl: 1, tag: "Season stats", blurb: "Two closely matched drivers, one stat. Average finishes, teammate battles, single races. 10 questions.", unit: "/10" },
     tracks: { name: "Guess the Track", lvl: 3, tag: "Circuits", blurb: "A circuit draws itself in. Name it before it's finished. Faster = more points.", unit: "pts" },
     podium: { name: "Podium Predictor", lvl: 5, tag: "Every race", blurb: "Call the top 3 before the next race. Scored when the results land.", unit: "" },
@@ -266,9 +266,11 @@ window.PLAY_INIT = function (ctx) {
     return `<section class="play pl-stage" data-pl-game="${g}" ${ch ? `data-pl-ch="${ch.seed}-${ch.score}-${encodeURIComponent(ch.name)}${ch.mode ? "-" + ch.mode : ""}"` : ""}>
       <a class="pl-back" href="#/play">‹ Play</a>
       <div class="pl-intro reveal"><span class="kicker">${esc(G.tag.toUpperCase())}</span><h1>${G.name}</h1>
-        ${ch ? `<div class="pl-card pl-chal"><span>🥊 Challenge from</span><b>${esc(ch.name)}</b><span>Score to beat: <b class="led">${esc(scoreTxt)}</b>${ch.mode === "pro" ? " · Pro mode" : ""}</span><small>Same ${g === "lights" ? "lights" : g === "tracks" ? "circuits" : g === "apex" ? "corners" : "questions"} they had. Beat it to win.</small></div>` : ""}
+        ${ch ? `<div class="pl-card pl-chal"><span>🥊 Challenge from</span><b>${esc(ch.name)}</b><span>Score to beat: <b class="led">${esc(scoreTxt)}</b>${ch.mode === "pro" ? " · Pro mode" : g === "lights" && ch.mode && START_TYPES[ch.mode] ? " · " + START_TYPES[ch.mode][0] : ""}</span><small>Same ${g === "lights" ? "lights" : g === "tracks" ? "circuits" : g === "apex" ? "corners" : "questions"} they had. Beat it to win.</small></div>` : ""}
         <p class="pl-sub">${G.blurb}</p>
-        <button class="btn pl-start" type="button" data-pl-start="${ch && ch.mode === "pro" ? "pro" : ""}">${ch ? "Accept challenge" : "Start"}</button>
+        ${g === "lights" ? `<div class="pl-stypes" role="radiogroup" aria-label="Start type">${Object.entries(START_TYPES).map(([k, [n, d]]) => { const on = ch ? (ch.mode || "") === k : k === (P.stype || "");
+          return `<button type="button" role="radio" aria-checked="${on}" class="${on ? "on" : ""}" data-pl-stype="${k}" ${ch && !on ? "disabled" : ""}><b>${n}</b><span>${d}</span></button>`; }).join("")}</div>` : ""}
+        <button class="btn pl-start" type="button" data-pl-start="${ch ? ch.mode || "" : g === "lights" ? P.stype || "" : ""}">${ch ? "Accept challenge" : "Start"}</button>
         ${g === "lights" ? boardHtml() : ""}
         ${proOpen ? `<button class="btn pl-start pl-pro" type="button" data-pl-start="pro">Pro mode 🎓</button>` : g === "hilo" && !ch ? `<p class="note">🎓 Pro mode (race-by-race questions) ${lockedNote(6).toLowerCase()}.</p>` : ""}
       </div></section>`;
@@ -311,6 +313,12 @@ window.PLAY_INIT = function (ctx) {
     const stage = root.querySelector("[data-pl-game]");
     if (!stage) return;
     stage.addEventListener("click", (e) => {
+      const st = e.target.closest("[data-pl-stype]");
+      if (st && !st.disabled) {
+        stage.querySelectorAll("[data-pl-stype]").forEach((x) => { const on = x === st; x.classList.toggle("on", on); x.setAttribute("aria-checked", on); });
+        const sb = stage.querySelector(".pl-start"); if (sb) sb.dataset.plStart = st.dataset.plStype;
+        P.stype = st.dataset.plStype; save(); return;
+      }
       const again = e.target.closest("[data-pl-again]");
       if (again) delete stage.dataset.plCh;                       // a rematch is a fresh game, not the friend's seed again
       const b = again || e.target.closest("[data-pl-start]"); if (!b) return;
@@ -324,10 +332,11 @@ window.PLAY_INIT = function (ctx) {
 
   function finish(stage, g, seed, score, xp, badges, ch, mode, detail) {
     const G = GAMES[g], better = (a, b) => (G.lower ? a < b : a > b);
-    const gs = P.games[g] || (P.games[g] = { plays: 0, best: null });
+    const gk = g === "lights" && mode === "clutch" ? "lights-clutch" : g;
+    const gs = P.games[gk] || (P.games[gk] = { plays: 0, best: null });
     gs.plays++;
     const pb = gs.best == null || better(score, gs.best); if (pb) gs.best = score;
-    if (g === "lights") { boardAdd(P.name, score); if (ch) boardAdd(ch.name, ch.score); }
+    if (g === "lights" && mode !== "clutch") { boardAdd(P.name, score); if (ch) boardAdd(ch.name, ch.score); }
     let verdict = "";
     if (ch) {
       const key = `${g}:${ch.seed}:${ch.name}`, fresh = !P.played.includes(key);
@@ -342,55 +351,121 @@ window.PLAY_INIT = function (ctx) {
     const a = award(xp, badges);
     const link = location.origin + location.pathname + encodeC(g, seed, score, mode);
     stage.innerHTML = `<a class="pl-back" href="#/play">‹ Play</a><div class="pl-result reveal">
-      <span class="kicker">${esc(G.name.toUpperCase())}${mode === "pro" ? " · PRO" : ""}</span>
+      <span class="kicker">${esc(G.name.toUpperCase())}${mode === "pro" ? " · PRO" : g === "lights" && START_TYPES[mode] && mode ? " · " + START_TYPES[mode][0].toUpperCase() : ""}</span>
       <div class="pl-score led">${fmt(g, score)}</div>${detail || ""}${pb && !ch ? `<span class="pl-pb">New personal best</span>` : ""}
       ${verdict}
       <div class="pl-gain"><span>+${a.xp} XP</span>${a.daily ? `<span>+${a.daily} daily</span>` : ""}${a.badges.map((b) => `<span>${BADGES[b][0]} ${BADGES[b][1]}</span>`).join("")}</div>
       ${a.levelUp ? `<div class="pl-levelup">${avatar(80)}<div><span class="kicker">LEVEL UP</span><b>Level ${a.levelUp} · ${esc(LEVELS[a.levelUp - 1].name)}</b>${unlocksAt(a.levelUp)}</div></div>` : ""}
       ${g === "lights" ? `<div class="pl-boardwrap">${boardHtml()}</div>` : ""}
-      <button class="btn" type="button" data-pl-share="${esc(link)}" data-pl-text="${esc(shareText(g, score, ch))}">${ch ? "Send it back" : "Challenge a friend"}</button>
+      <button class="btn" type="button" data-pl-share="${esc(link)}" data-pl-text="${esc(shareText(g, score, ch, mode))}">${ch ? "Send it back" : "Challenge a friend"}</button>
       <button class="btn pl-ghost" type="button" data-pl-again="${mode || ""}">Play again</button>
     </div>`;
   }
   const fmt = (g, s) => (g === "lights" ? `${s} ms` : g === "hilo" ? `${s}/10` : `${s} pts`);
   const shareMore = { apex: (s) => `I scored ${s}/500 guessing F1 corner speeds on ONE F1 🎯 Same corners, your turn 👇` };
-  const shareText = (g, s, ch) => shareMore[g] ? shareMore[g](s) : g === "lights" ? `I reacted in ${s} ms to the F1 start lights 🚦 Can you beat me?` : g === "hilo" ? `I got ${s}/10 on F1 Higher or Lower${ch ? ` (vs ${ch.name})` : ""}. Same questions, your turn 👇` : `I scored ${s} pts naming F1 circuits 🗺️ Beat that 👇`;
+  const shareText = (g, s, ch, mode) => shareMore[g] ? shareMore[g](s) : g === "lights" ? (mode === "clutch" ? `My clutch launch took ${s} ms off the F1 start lights 🚦 Reaction plus wheelspin. Beat it 👇` : mode === "abort" ? `I reacted in ${s} ms to the F1 start lights, aborted starts included 🚦 Don't flinch 👇` : `I reacted in ${s} ms to the F1 start lights 🚦 Can you beat me?`) : g === "hilo" ? `I got ${s}/10 on F1 Higher or Lower${ch ? ` (vs ${ch.name})` : ""}. Same questions, your turn 👇` : `I scored ${s} pts naming F1 circuits 🗺️ Beat that 👇`;
   const unlocksAt = (n) => { const u = [...Object.values(GAMES).filter((g) => g.lvl === n).map((g) => g.name), ...Object.values(LIVERIES).filter((v) => v.lvl === n).map((v) => v.name + " helmet"), ...(n === 6 ? ["Pro mode"] : [])]; return u.length ? `<span>Unlocked: ${esc(u.join(", "))}</span>` : ""; };
 
-  /* Lights Out: lights on one per second, out after a seeded random hold; best of 3 */
+  /* Lights Out (v105): three start types, chosen on the intro screen (mode = "" | "clutch" | "abort").
+     Classic: tap when the five reds go out. Clutch launch: hold the pad through the lights, release when they go out, then
+     keep the wheelspin needle in the green for 1.6 s (score = reaction + time lost to wheelspin or bogging).
+     Aborted starts: one seeded attempt (sometimes two) flashes amber instead of going out; any tap there is a jump start.
+     Everything that's random comes from the seed, so a challenge link replays the same start for a friend. Best of 3. */
+  const START_TYPES = { "": ["Classic", "Tap when the lights go out."], clutch: ["Clutch launch", "Hold the clutch, release on lights out, then control the wheelspin."], abort: ["Aborted starts", "Some starts get called off. Don't move when the lights flash amber."] };
   function runLights(stage, seed, ch, mode) {
-    const r = rng(seed), holds = [0, 1, 2].map(() => 0.4 + r() * 2.6), times = [];
-    let attempt = 0, phase = "idle", outAt = 0, timers = [];
+    mode = START_TYPES[mode] ? mode : "";
+    const clutch = mode === "clutch", r = rng(seed), holds = [0, 1, 2].map(() => 0.4 + r() * 2.6);
+    const abortAt = [0, 1, 2].map(() => false); if (mode === "abort") { abortAt[Math.floor(r() * 3)] = true; if (r() < 0.4) abortAt[Math.floor(r() * 3)] = true; }
+    const spinKick = [0, 1, 2].map(() => 0.7 + r() * 0.6);   // how hard the wheels want to spin on each attempt
+    const times = [], react = [], loss = [];
+    let attempt = 0, phase = "idle", outAt = 0, timers = [], holding = false, aborts = 0, raf = 0, aborted = [false, false, false];
     stage.innerHTML = `<a class="pl-back" href="#/play">‹ Play</a><div class="pl-lights">
+      <span class="pl-stype">${START_TYPES[mode][0]}</span>
       <div class="pl-gantry">${[0, 1, 2, 3, 4].map(() => `<div class="pl-lamp"><i></i><i></i></div>`).join("")}</div>
-      <div class="pl-pad" role="button" tabindex="0"><b class="pl-msg">Tap to start attempt 1 of 3</b><span class="pl-sub2">Tap when the lights go out</span></div>
+      ${clutch ? `<div class="pl-spin" hidden><div class="pl-spin-bar"><i class="pl-spin-g"></i><b class="pl-spin-n"></b></div><div class="pl-spin-l"><span>Bogging</span><span>Grip</span><span>Wheelspin</span></div></div>` : ""}
+      <div class="pl-pad" role="button" tabindex="0"><b class="pl-msg">${clutch ? "Press and hold to engage the clutch" : "Tap to start attempt 1 of 3"}</b><span class="pl-sub2">${clutch ? "Attempt 1 of 3 · keep holding through the lights" : "Tap when the lights go out"}</span></div>
       <div class="pl-tries">${[0, 1, 2].map(() => `<span>–</span>`).join("")}</div></div>`;
     const lamps = [...stage.querySelectorAll(".pl-lamp")], pad = stage.querySelector(".pl-pad"), msg = stage.querySelector(".pl-msg"), sub = stage.querySelector(".pl-sub2"), tries = [...stage.querySelectorAll(".pl-tries span")];
-    const clear = () => { timers.forEach(clearTimeout); timers = []; };
+    const spin = stage.querySelector(".pl-spin"), needle = stage.querySelector(".pl-spin-n");
+    const clear = () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); };
     stop = clear;
+    const lampsOff = () => lamps.forEach((l) => l.classList.remove("on", "amber"));
     const go = () => {
-      phase = "lights"; msg.textContent = "Wait for it…"; sub.textContent = "Don't jump the start"; lamps.forEach((l) => l.classList.remove("on"));
+      phase = "lights"; msg.textContent = "Wait for it…"; sub.textContent = clutch ? "Keep holding · release when they go out" : "Don't jump the start"; lampsOff();
       lamps.forEach((l, i) => timers.push(setTimeout(() => { l.classList.add("on"); buzz(15); }, 600 + i * 1000)));
-      timers.push(setTimeout(() => { lamps.forEach((l) => l.classList.remove("on")); phase = "out"; outAt = performance.now(); }, 600 + 4000 + holds[attempt] * 1000));
+      const end = 600 + 4000 + holds[attempt] * 1000;
+      if (abortAt[attempt] && !aborted[attempt]) {
+        // aborted start: the reds flash amber, nothing happens; any move is a jump. Then the start is re-run.
+        timers.push(setTimeout(() => {
+          phase = "abort"; lamps.forEach((l) => { l.classList.remove("on"); l.classList.add("amber"); }); buzz([20, 60, 20]);
+          msg.textContent = "START ABORTED"; sub.textContent = clutch ? "Keep holding. Don't release!" : "Hands off. Don't tap!";
+        }, end));
+        timers.push(setTimeout(() => {
+          if (phase !== "abort") return;
+          aborted[attempt] = true; aborts++; lampsOff(); phase = clutch ? "relock" : "wait";
+          msg.textContent = "Held it ✓"; sub.textContent = "Restarting the sequence…";
+          timers.push(setTimeout(() => { if (!clutch || holding) go(); else { phase = "idle"; msg.textContent = "Press and hold to engage the clutch"; sub.textContent = "The start is about to be re-run"; } }, 1300));
+        }, end + 2200));
+      } else timers.push(setTimeout(() => { lampsOff(); phase = "out"; outAt = performance.now(); }, end));
     };
-    const record = (ms, jump) => {
-      times.push(jump ? null : ms);
-      tries[attempt].textContent = jump ? "JUMP" : ms + " ms"; tries[attempt].className = jump ? "bad" : ms < 200 ? "great" : "";
+    const record = (ms, jump, why) => {
+      clear(); lampsOff(); if (spin) spin.hidden = true;
+      const lost = jump ? null : loss[attempt] || 0, total = jump ? null : ms + lost;
+      times.push(total); react.push(jump ? null : ms);
+      tries[attempt].textContent = jump ? "JUMP" : total + " ms"; tries[attempt].className = jump ? "bad" : total < (clutch ? 260 : 200) ? "great" : "";
       attempt++;
-      if (attempt < 3) { phase = "idle"; msg.textContent = jump ? "Jump start! ❌" : `${ms} ms`; sub.textContent = `Tap for attempt ${attempt + 1} of 3`; return; }
-      phase = "done";
-      const ok = times.filter((t) => t != null), best = ok.length ? Math.min(...ok) : 999;
-      const xp = ok.length ? 10 + (best < 200 ? 30 : best < 250 ? 20 : best < 300 ? 10 : 0) : 2;
-      setTimeout(() => finish(stage, "lights", seed, best, xp, best < 200 ? ["quick"] : [], ch, mode, `<p class="pl-sub">Best of three · ${times.map((t) => (t == null ? "jump" : t + " ms")).join(" · ")}<br>${best < 200 ? "F1-driver reflexes." : best < 300 ? "Solid getaway." : best === 999 ? "Three jump starts. Stewards are watching." : "Bogged down off the line."}</p>`), 700);
+      const said = jump ? (why || "Jump start! ❌") : clutch ? `${ms} ms + ${lost} ms launch = ${total} ms` : `${ms} ms`;
+      if (attempt < 3) { phase = "idle"; msg.textContent = said; sub.textContent = clutch ? `Press and hold for attempt ${attempt + 1} of 3` : `Tap for attempt ${attempt + 1} of 3`; return; }
+      phase = "done"; msg.textContent = said; sub.textContent = "";
+      const ok = times.filter((t) => t != null), best = ok.length ? Math.min(...ok) : 999, bi = times.indexOf(best);
+      const fast = clutch ? best < 260 : best < 200;
+      const xp = ok.length ? 10 + (fast ? 30 : best < (clutch ? 320 : 250) ? 20 : best < (clutch ? 380 : 300) ? 10 : 0) + aborts * 5 : 2;
+      const line = times.map((t, i) => (t == null ? "jump" : clutch ? `${react[i]}+${loss[i]}` : t + " ms")).join(" · ");
+      const verdict = best === 999 ? "Three jump starts. Stewards are watching." : clutch ? (loss[bi] <= 30 ? "Perfect launch: quick hands, no wheelspin." : loss[bi] > 120 ? "Good reactions, but the launch cost you." : "Clean getaway.")
+        : fast ? "F1-driver reflexes." : best < 300 ? "Solid getaway." : "Bogged down off the line.";
+      setTimeout(() => finish(stage, "lights", seed, best, xp, fast ? ["quick"] : [], ch, mode,
+        `<p class="pl-sub">${START_TYPES[mode][0]} · best of three · ${line}${clutch ? " (reaction + launch, ms)" : ""}${mode === "abort" ? `<br>Aborted starts held: ${aborts}` : ""}<br>${verdict}</p>`), 700);
     };
-    const tap = (e) => {
-      e.preventDefault();
-      if (phase === "idle") go();
-      else if (phase === "lights") { clear(); lamps.forEach((l) => l.classList.remove("on")); buzz([60, 40, 60]); record(0, true); }
-      else if (phase === "out") { const ms = Math.round(performance.now() - outAt); buzz(30); if (ms < 100) record(0, true); else record(ms, false); }
+    // the launch: needle drifts up (wheelspin) unless you hold to feather the throttle; 1.6 s, time outside the green costs up to 250 ms
+    const launch = (ms) => {
+      phase = "spin"; spin.hidden = false; msg.textContent = "Wheelspin! Hold to ease off"; sub.textContent = "Keep the needle in the green";
+      let v = 0.7, t0 = performance.now(), last = t0, green = 0;
+      const kick = spinKick[attempt], wob = rng(seed + attempt * 97);
+      const step = (now) => {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        v += (holding ? -1.1 : 0.8 * kick) * dt + (wob() - 0.5) * 0.04; v = Math.max(0, Math.min(1, v));
+        if (v > 0.38 && v < 0.62) green += dt;
+        needle.style.left = (v * 100).toFixed(1) + "%"; needle.className = "pl-spin-n " + (v > 0.62 ? "hi" : v < 0.38 ? "lo" : "ok");
+        if (now - t0 < 1600) raf = requestAnimationFrame(step);
+        else { loss[attempt] = Math.round((1 - Math.min(1, green / 1.6)) * 250); record(ms, false); }
+      };
+      raf = requestAnimationFrame(step);
     };
-    pad.addEventListener("pointerdown", tap);
-    pad.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") tap(e); });
+    const down = (e) => {
+      e.preventDefault(); holding = true; try { pad.setPointerCapture(e.pointerId); } catch (x) {}
+      if (!clutch) {
+        if (phase === "idle") go();
+        else if (phase === "lights") { buzz([60, 40, 60]); record(0, true); }
+        else if (phase === "abort") { buzz([60, 40, 60]); record(0, true, "Jumped an aborted start! ❌"); }
+        else if (phase === "out") { const ms = Math.round(performance.now() - outAt); buzz(30); if (ms < 100) record(0, true); else record(ms, false); }
+        return;
+      }
+      if (phase === "idle") { buzz(10); go(); }
+      else if (phase === "out") { /* pressed again after the lights: treat as a very late release */ }
+    };
+    const up = () => {
+      holding = false;
+      if (!clutch || phase === "spin" || phase === "done") return;
+      if (phase === "lights") { buzz([60, 40, 60]); record(0, true, "Stalled! You released the clutch too early ❌"); }
+      else if (phase === "abort") { buzz([60, 40, 60]); record(0, true, "Jumped an aborted start! ❌"); }
+      else if (phase === "relock") { phase = "idle"; msg.textContent = "Press and hold to engage the clutch"; sub.textContent = "The start is about to be re-run"; }
+      else if (phase === "out") { const ms = Math.round(performance.now() - outAt); buzz(30); if (ms < 100) record(0, true); else launch(ms); }
+    };
+    pad.addEventListener("pointerdown", down);
+    pad.addEventListener("pointerup", up); pad.addEventListener("pointercancel", up);
+    pad.addEventListener("contextmenu", (e) => e.preventDefault());
+    pad.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) down(e); });
+    pad.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") up(e); });
   }
 
   /* Higher or Lower: 10 seeded questions from season stats; Pro adds race-by-race questions */

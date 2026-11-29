@@ -42,7 +42,10 @@ Never add a workflow that pushes to `main` automatically.
   flags; quali results + team-mate gaps; race result, strategy, pit stops) and caches finished sessions in localStorage.
   One page (v75): stat tiles, then race / qualifying as they happen, then all practice sessions side by side (no prose).
   `#/weekend/m<meeting_key>` opens any past weekend (handy for testing; Qatar 2025 = m1275). practice.js is the offline fallback.
-- `play.js`: Play tab games: Lights Out, Higher or Lower, Guess the Track, Podium Predictor, Corner Speed (v93: guess the fastest
+- `play.js`: Play tab games: Lights Out (v105: start types picked on the intro, `START_TYPES`, carried in challenge links as the mode:
+  Classic; Clutch launch = hold through the lights, release on lights out, then keep a wheelspin needle in the green for 1.6 s,
+  score = reaction + launch loss (own personal best, not on the reaction board); Aborted starts = seeded amber abort, any tap = jump),
+  Higher or Lower, Guess the Track, Podium Predictor, Corner Speed (v93: guess the fastest
   qualifying apex speed of a corner marked on the track map; v95: the clue is a reference corner in blue with its apex speed;
   readings more than 12% off the field median are ignored because a few telemetry traces are misaligned; data from duels.js). Pit Wall and Grid Draft were tried
   in v92 and removed in v94 at the user's request (see git history if they come back).
