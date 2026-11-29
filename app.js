@@ -1,6 +1,6 @@
 /* ONE F1 (formerly Stat Lab) — mobile app shell: hash router + views. */
 (function () {
-  const APP_VERSION = "v97"; // keep in step with VERSION in sw.js
+  const APP_VERSION = "v98"; // keep in step with VERSION in sw.js
   const S = window.SEASON;
   const NEWS = window.NEWS || [];
   const PREVIEWS = window.PREVIEWS || {};
@@ -1244,7 +1244,7 @@
   const TEAMS = () => S.TEAMS.map((t) => t.id).filter((t) => team[t]);
 
   function seasonFilter(cur) {
-    return `<div class="tchips lfilter reveal"><a class="lf ${!cur ? "on" : ""}" href="#/season" ${!cur ? 'aria-current="true"' : ""}><b>Season</b><span class="mono">R1–${S.RESULTS.length}</span></a>${S.RESULTS.map((x) => { const c = raceByRound[x.round];
+    return `<div class="tchips lfilter reveal"><a class="lf ${!cur ? "on" : ""}" href="#/season/insights" ${!cur ? 'aria-current="true"' : ""}><b>Season</b><span class="mono">R1–${S.RESULTS.length}</span></a>${S.RESULTS.map((x) => { const c = raceByRound[x.round];
       return `<a class="lf ${cur === x.round ? "on" : ""}" href="#/season/r/${x.round}" ${cur === x.round ? 'aria-current="true"' : ""}><b>${c.flag} ${esc(((S.RACE_INFO || {})[x.round] || {}).short || "")}</b><span class="mono">R${x.round}</span></a>`; }).join("")}</div>`;
   }
   const seasonNav = (withDev) => `<nav class="sn-nav reveal">${[["sn-race", "Race pace"], ["sn-quali", "Quali pace"], ["sn-tyres", "Tyres"], ["sn-results", "Results"], ...(withDev ? [["sn-dev", "Development"]] : [])].map(([id, t]) => `<button type="button" data-jump="${id}">${t}</button>`).join("")}</nav>`;
@@ -1492,9 +1492,93 @@
     return `<div class="page-title reveal"><span class="kicker">F1 since 1950</span><h1>More</h1></div>${moreTabs(cur)}<div class="mo-body">${body}</div>`;
   }
 
-  function viewLab(sel, arg) {
-    if (sel === "r" && raceByRound[+arg]) return viewSeasonRound(+arg);
-    return viewSeasonSimple();
+  /* ---------- v98: Season tab = Results · Standings · Insights (results list in the style of the MotoGP app) ---------- */
+  const SR_SLUG = { "Practice 1": "fp1", "Practice 2": "fp2", "Practice 3": "fp3", "Sprint Qualifying": "sq", "Sprint Shootout": "sq", Sprint: "sprint", Qualifying: "q", Race: "race" };
+  const SR_NAME = { fp1: "Practice 1", fp2: "Practice 2", fp3: "Practice 3", sq: "Sprint Quali", sprint: "Sprint", q: "Qualifying", race: "Race" };
+  const g3 = (v) => (v == null || !isFinite(v) || v < 0 ? "–" : v.toFixed(3));
+  const srStarted = (c) => (c.sessions || []).filter((s) => SR_SLUG[s.name] && Date.parse(s.start) < Date.now());
+  function srRow({ id, pos, main, sub, tag, a }) {
+    const d = driver[id], nm = d ? `${esc(d.first[0])}. <b>${esc(d.last)}</b>` : `<b>${esc((a && a.names && a.names[id]) || id)}</b>`;
+    const tm = d && team[d.team] ? team[d.team].name : "";
+    const face = d ? helmet(id, { size: 46, look: 3 }) : `<span class="sr-noface">${esc(id)}</span>`;
+    const inner = `<span class="sr-pos num">${pos == null ? "–" : pos}</span><span class="sr-ph" style="--tc:${d && team[d.team] ? team[d.team].color : "#5E6470"}">${face}</span>
+      <span class="sr-who"><span class="sr-nm">${d ? `<i class="num">${d.num}</i> ` : ""}${nm}</span><small>${esc(tm)}${tag ? `${tm ? " · " : ""}${tag}` : ""}</small></span>
+      <span class="sr-t"><b class="num">${main}</b>${sub ? `<small class="num">${sub}</small>` : ""}</span>`;
+    return d ? `<a class="sr-row" href="#/driver/${id}">${inner}</a>` : `<div class="sr-row">${inner}</div>`;
+  }
+  const srHead = (right, rightSub) => `<div class="sr-head"><span>Pos.</span><span><b>Driver</b> Team</span><span><b>${right}</b> ${rightSub}</span></div>`;
+  // rows from a list of laps (quali / practice): main = lap, sub = gap to 1st / gap to the car ahead
+  function lapRows(list, a) {
+    const first = list.length ? list[0].lap : null;
+    return list.map((x, i) => srRow({ id: x.id, pos: x.pos, a, tag: x.tag, main: x.lap ? lapTime(x.lap) : "No time",
+      sub: i && x.lap ? `${g3(x.lap - first)} / ${g3(x.lap - list[i - 1].lap)}` : "" })).join("");
+  }
+  function raceRows(list, a) {
+    return list.map((r) => {
+      if (!r.pos) return srRow({ id: r.id, pos: null, a, main: r.dns ? "DNS" : r.status || "DNF", sub: "" });
+      const main = r.pos === 1 ? "Winner" : typeof r.gap === "number" ? "+" + r.gap.toFixed(3) : esc(r.gapText || r.gap || "");
+      return srRow({ id: r.id, pos: r.pos, a, main, sub: r.pts ? `${r.pts} pts` : "", tag: r.grid && r.grid !== r.pos ? `from P${r.grid}` : "" });
+    }).join("");
+  }
+  // a session loaded live from OpenF1 (weekend.js analyse() output)
+  function srLive(a, slug) {
+    if (!a) return `<p class="note sr-msg">No timing data for this session yet. It usually appears a few minutes after the flag.</p>`;
+    if ((slug === "race" || slug === "sprint") && a.race) return srHead("Gap", "Points") + raceRows(a.race.map((r) => ({ ...r, gap: typeof r.gap === "string" && !isNaN(+r.gap) ? +r.gap : r.gap, gapText: typeof r.gap === "number" ? "" : r.gap })), a);
+    if ((slug === "q" || slug === "sq") && a.quali) return srHead("Time", "Gap 1st/Prev.") + lapRows(a.quali.map((r) => { const qs = r.q.filter((v) => v != null), k = r.q.lastIndexOf(qs[qs.length - 1]);
+      return { id: r.id, pos: r.pos, lap: qs[qs.length - 1], tag: r.pos > 10 && k >= 0 ? `out in ${slug === "sq" ? "SQ" : "Q"}${k + 1}` : "" }; }), a);
+    return srHead("Time", "Gap 1st/Prev.") + lapRows(a.rows.map((r, i) => ({ id: r.id, pos: i + 1, lap: r.best, tag: `${r.laps} laps` })), a);
+  }
+  function viewResults(round, slug) {
+    const rounds = S.CALENDAR.filter((c) => srStarted(c).length || S.RESULTS.some((r) => r.round === c.round));
+    if (!rounds.length) return `<p class="note">No sessions yet this season.</p>`;
+    const c = rounds.find((x) => x.round === round) || rounds[rounds.length - 1];
+    const sess = srStarted(c).map((s) => ({ slug: SR_SLUG[s.name], end: s.end }));
+    const done = [...sess].reverse().find((s) => Date.parse(s.end) < Date.now()) || sess[sess.length - 1] || { slug: "race" };
+    const sl = sess.some((s) => s.slug === slug) ? slug : done.slug;
+    const res = S.RESULTS.find((r) => r.round === c.round), QD = (S.QUALI_DETAIL || {})[c.round];
+    const short = (x) => ((S.RACE_INFO || {})[x.round] || {}).short || x.name.slice(0, 3).toUpperCase();
+    const pills = `<div class="sr-pills reveal">
+      <label class="sr-pill"><select data-sr-go="round" aria-label="Grand Prix">${[...rounds].reverse().map((x) => `<option value="${x.round}" ${x === c ? "selected" : ""}>${x.flag} ${esc(short(x))} · R${x.round}</option>`).join("")}</select></label>
+      <label class="sr-pill"><select data-sr-go="slug" aria-label="Session">${sess.map((s) => `<option value="${s.slug}" ${s.slug === sl ? "selected" : ""}>${SR_NAME[s.slug]}</option>`).join("")}</select></label></div>`;
+    let body;
+    if (sl === "race" && res) body = srHead("Gap", "Points") + raceRows(res.race.map((r) => ({ ...r, pts: r.points })));
+    else if (sl === "q" && QD) body = srHead("Time", "Gap 1st/Prev.") + lapRows(QD.map((x) => { const lap = x.q3 ?? x.q2 ?? x.q1;
+      return { id: x.id, pos: x.pos, lap, tag: x.q3 == null && lap != null ? `out in ${x.q2 != null ? "Q2" : "Q1"}` : "" }; }));
+    else body = `<p class="note sr-msg">Loading ${SR_NAME[sl]} from OpenF1…</p>`;
+    const isNow = WEEKEND && c.round === ((S.CALENDAR.find((x) => Date.parse(x.date + "T23:59:00Z") > Date.now() - 2 * 864e5) || {}).round);
+    const more = sl === "race" && res ? `<a class="sr-more" href="#/race/${c.round}">Full race analysis →</a>` : isNow ? `<a class="sr-more" href="#/weekend/${sl}">Full ${SR_NAME[sl]} analysis →</a>` : "";
+    const live = !(sl === "race" && res) && !(sl === "q" && QD);
+    return `${pills}<div class="sr-title reveal"><span class="kicker">Round ${c.round} · ${esc(c.place || "")}</span><b>${esc(c.name)}</b></div>
+      <div class="sr-list reveal" ${live ? `data-sr-live="${c.round}/${sl}"` : ""}>${body}</div>${more}`;
+  }
+  function viewStandings(kind) {
+    const ds = driverStats(), pills = `<div class="sr-pills reveal"><label class="sr-pill"><select data-sr-go="standings" aria-label="Standings">
+      <option value="drivers" ${kind === "drivers" ? "selected" : ""}>Drivers</option><option value="teams" ${kind === "teams" ? "selected" : ""}>Teams</option></select></label>
+      <span class="sr-pill sr-static">2026 · after R${S.RESULTS.length}</span></div>`;
+    if (kind === "teams") {
+      const ts = teamStats(ds), lead = ts[0].points;
+      return pills + `<div class="sr-list reveal">${srHead("Points", "Gap 1st/Prev.").replace("<b>Driver</b> Team", "<b>Team</b> Drivers")}${ts.map((t, i) => {
+        const who = ds.filter((d) => driver[d.id].team === t.id && d.points > 0).slice(0, 2).map((d) => driver[d.id].last).join(" · ");
+        return `<a class="sr-row" href="#/team/${t.id}"><span class="sr-pos num">${i + 1}</span><span class="sr-ph sr-badge" style="--tc:${t.color}"><span>${esc(t.id)}</span></span>
+          <span class="sr-who"><span class="sr-nm"><b>${esc(t.name)}</b></span><small>${esc(who)}</small></span>
+          <span class="sr-t"><b class="num">${t.points}</b>${i ? `<small class="num">${lead - t.points} / ${ts[i - 1].points - t.points}</small>` : ""}</span></a>`; }).join("")}</div>`;
+    }
+    const list = ds.filter((d) => d.points > 0 || d.history.length), lead = list[0].points;
+    return pills + `<div class="sr-list reveal">${srHead("Points", "Gap 1st/Prev.")}${list.map((d, i) => srRow({ id: d.id, pos: i + 1, main: String(d.points),
+      sub: i ? `${lead - d.points} / ${list[i - 1].points - d.points}` : "", tag: d.wins ? `${d.wins} win${d.wins > 1 ? "s" : ""}` : "" })).join("")}</div>`;
+  }
+  function seasonShell(cur, body) {
+    body = body.replace(/<div class="page-title reveal">[\s\S]*?<\/div>/, "");
+    const t = [["results", "Results", "#/season"], ["standings", "Standings", "#/season/standings"], ["insights", "Insights", "#/season/insights"]];
+    return `<div class="page-title reveal"><span class="kicker">2026 · ${S.RESULTS.length} rounds</span><h1>Season</h1></div>
+      <nav class="sr-tabs reveal">${t.map(([k, l, h]) => `<a href="${h}" class="${k === cur ? "on" : ""}" ${k === cur ? 'aria-current="true"' : ""}>${l}</a>`).join("")}</nav>${body}`;
+  }
+
+  function viewLab(sel, arg, arg2) {
+    if (sel === "standings") return seasonShell("standings", viewStandings(arg === "teams" ? "teams" : "drivers"));
+    if (sel === "r" && raceByRound[+arg]) return seasonShell("insights", viewSeasonRound(+arg));
+    if (sel === "insights" || sel === "analysis") return seasonShell("insights", viewSeasonSimple());
+    return seasonShell("results", viewResults(+arg || 0, arg2));
   }
 
 
@@ -1524,7 +1608,7 @@
     else if (p0 === "welcome") { html = viewSeason(); tab = "season"; setTimeout(() => openWelcome(p1 === "install" ? 2 : 0)); }
     else if (p0 === "archive") { html = viewMore(["more", "seasons"]); tab = "archive"; }
     else if (p0 === "more") { html = viewMore(parts); tab = "archive"; }
-    else if (p0 === "lab" || p0 === "season") { html = viewLab(p1, p2); tab = "lab"; }
+    else if (p0 === "lab" || p0 === "season") { html = viewLab(p1, p2, p3); tab = "lab"; }
     else if (p0 === "duel") { html = viewDuelRace(p1, p2, p3 === "race" ? Number(p4) : undefined); tab = "lab"; }
     else { html = viewMissing("That page doesn't exist."); tab = ""; }
 
@@ -1541,6 +1625,17 @@
     });
     window.scrollTo(0, 0);
 
+    // Season tab: the GP / session / standings pills, and sessions that load live from OpenF1
+    app.querySelectorAll("[data-sr-go]").forEach((sl) => sl.addEventListener("change", () => {
+      const k = sl.dataset.srGo, r = app.querySelector('[data-sr-go="round"]');
+      location.hash = k === "standings" ? `#/season/standings${sl.value === "teams" ? "/teams" : ""}` : k === "round" ? `#/season/results/${sl.value}` : `#/season/results/${r.value}/${sl.value}`; }));
+    const srl = app.querySelector("[data-sr-live]");
+    if (srl) {
+      const [r, sl] = srl.dataset.srLive.split("/");
+      if (!WEEKEND || !WEEKEND.sessionData) srl.innerHTML = `<p class="note sr-msg">Live timing isn't available offline.</p>`;
+      else WEEKEND.sessionData(+r, sl).then((a) => { if (srl.isConnected) srl.innerHTML = srLive(a, sl); })
+        .catch(() => { if (srl.isConnected) srl.innerHTML = `<p class="note sr-msg">OpenF1 couldn't be reached (it locks during live sessions). Try again in a few minutes.</p>`; });
+    }
     // More tab: driver search and the compare pickers
     const ms = app.querySelector("[data-mo-search]");
     if (ms) ms.addEventListener("input", () => { const q = norm(ms.value.trim()); app.querySelectorAll("[data-mo-name]").forEach((li) => { li.hidden = !!q && !li.dataset.moName.includes(q); }); });

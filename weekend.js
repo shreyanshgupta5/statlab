@@ -460,5 +460,11 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
       draw();
     }
   }
-  return { view, mount, stop, homeLast, homeWeekend };
+  // v98: one session of any round, for the Season tab's results list
+  async function sessionData(round, slug) {
+    const race = raceByRound[round]; if (!race) return null;
+    const s = (await sessionsFor(null, race)).find((x) => x.slug === slug);
+    return s ? loadSession(s) : null;
+  }
+  return { view, mount, stop, homeLast, homeWeekend, sessionData };
 };

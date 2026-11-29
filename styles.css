@@ -1363,3 +1363,30 @@ html.story-open, html.story-open body { overflow: hidden; }
 .mo-hits button:active, .mo-hits button:hover { background: rgba(255,255,255,.06); }
 .mo-hits small { font: 500 10px var(--mono); color: var(--muted); }
 .mo-none { padding: 8px; font-size: 12px; color: var(--muted); }
+
+/* v98: Season tab results list (MotoGP-app style) */
+.sr-tabs { display: flex; gap: 26px; margin: 4px 0 14px; border-bottom: 1px solid var(--line); }
+.sr-tabs a { padding: 10px 0 12px; color: var(--muted); font: 800 15px var(--display); text-transform: uppercase; letter-spacing: .02em; border-bottom: 4px solid transparent; margin-bottom: -1px; border-radius: 2px; }
+.sr-tabs a.on { color: var(--fg); border-bottom-color: var(--red); }
+.sr-pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.sr-pill { position: relative; flex: none; }
+.sr-pill select { appearance: none; -webkit-appearance: none; min-height: 40px; padding: 0 34px 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font: 600 14px var(--display); }
+.sr-pill::after { content: ""; position: absolute; right: 14px; top: 50%; width: 7px; height: 7px; border: solid var(--fg); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.sr-pill.sr-static { display: flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); color: var(--muted); font: 600 13px var(--display); }
+.sr-pill.sr-static::after { display: none; }
+.sr-title { margin: 16px 0 6px; } .sr-title b { display: block; font: italic 900 20px var(--display); text-transform: uppercase; margin-top: 2px; }
+.sr-list { margin: 0 -16px; }
+.sr-head { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font: 500 12px var(--display); color: var(--muted); }
+.sr-head b { color: var(--fg); font-weight: 700; } .sr-head span:last-child { text-align: right; }
+.sr-row { display: grid; grid-template-columns: 30px 54px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); color: var(--fg); }
+.sr-pos { font-size: 24px; font-weight: 700; text-align: center; }
+.sr-ph { display: grid; place-items: end center; width: 54px; height: 58px; border-radius: 10px; overflow: hidden; background: linear-gradient(160deg, color-mix(in srgb, var(--tc) 55%, transparent), color-mix(in srgb, var(--tc) 10%, var(--card))); }
+.sr-ph .portrait img { box-shadow: none; background: none; border-radius: 0; }
+.sr-ph svg.helmet { margin-bottom: -6px; }
+.sr-noface, .sr-badge span { font: 700 12px var(--num); place-self: center; color: #fff; }
+.sr-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sr-nm { font: 500 16px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sr-nm b { font-weight: 800; } .sr-nm i { font-style: normal; color: var(--muted); font-weight: 700; }
+.sr-who small { font: 400 13px var(--display); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sr-t { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; } .sr-t b { font-size: 16px; font-weight: 700; } .sr-t small { font-size: 12px; color: var(--muted); }
+.sr-msg { padding: 18px 16px; }
+.sr-more { display: block; margin-top: 14px; font: 700 14px var(--display); color: var(--red); }

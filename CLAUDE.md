@@ -27,7 +27,12 @@ Never add a workflow that pushes to `main` automatically.
   - Home (v89): stories row, then ONE weekend card (`#home-last`: `upNext` + `latestSession` as the offline placeholder, replaced by
     `WEEKEND.homeWeekend` = up next + countdown, one chip per session, the chosen session's top 3 only, lights out + calendar),
     Latest updates, following, standings.
-  - Race preview: weekend schedule (`weekendSchedule`). Race analysis: `raceInsights`. Season tab (v87, simplified): filter Season / R1…Rn (`#/season`, `#/season/r/N`); five sections (Race pace · Quali pace ·
+  - Race preview: weekend schedule (`weekendSchedule`). Race analysis: `raceInsights`.
+    Season tab (v98, styled on the MotoGP app's Results screen): sub-tabs Results · Standings · Insights (`seasonShell`).
+    Results (`viewResults`, `#/season/results/<round>/<fp1|fp2|fp3|sq|sprint|q|race>`): GP + session pill selects, then rows of
+    pos · portrait on a team-colour tile · number + name / team · time + "gap 1st / prev" (race: gap + points). Race and
+    qualifying come from data.js; other sessions (and rounds not yet in data.js) load live via `WEEKEND.sessionData(round, slug)`.
+    Standings (`viewStandings`, `#/season/standings[/teams]`): points + gap 1st/prev. Insights (`#/season/insights`) = the v87 charts: filter Season / R1…Rn (`#/season`, `#/season/r/N`); five sections (Race pace · Quali pace ·
     Tyres · Results · Development), each = one chart (`hbars`/`lineChart`) under a headline that states the takeaway
     (`viewSeasonSimple`, `viewSeasonRound`). Keep it simple: no deep tables. lab.js still feeds quali pace and development.
 - `weekend.js`: the Weekend tab (replaced News in v74). Reads OpenF1 live in the browser (CORS open, queued ~0.65s apart
