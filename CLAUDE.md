@@ -50,7 +50,8 @@ Never add a workflow that pushes to `main` automatically.
   readings more than 12% off the field median are ignored because a few telemetry traces are misaligned; data from duels.js). Pit Wall and Grid Draft were tried
   in v92 and removed in v94 at the user's request (see git history if they come back).
 - `stories.js`: hand-written "burning" stories (label, date, cover, slides). New `id` = shows as unseen again.
-- `portraits.js` + `portraits/`: cartoon driver portraits (spec and style prompt: `content/faces/PORTRAITS.md` on the `content` branch).
+- `portraits.js` + `portraits/`: driver portraits, 320×320, all framed the same way (v106): face width ≈180 px, face centre at (160, 138),
+  found with OpenCV's frontal-face detector; keep new portraits to that framing. Cartoon driver portraits (spec and style prompt: `content/faces/PORTRAITS.md` on the `content` branch).
 - `styles.css`: tokens (`--bg #0E0F12`, `--card`, `--fg`, `--red`) and versioned blocks appended at the end.
 - `sw.js`: offline cache (CORE list) and network-first for the data files. Add any new JS file to both lists.
 - Data files are generated: `data.js` (season + news), `racedetail.js`, `lab.js`, `duels.js`, `previews.js`, `analysis.js`, `practice.js`, `pace.js`, `archive.js`, `alltime.js`.
