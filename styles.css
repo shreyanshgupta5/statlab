@@ -1298,3 +1298,9 @@ html.story-open, html.story-open body { overflow: hidden; }
 .hw-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .hw-foot .dim { font-size: 12px; }
 .hw-sel { margin-top: 10px; color: var(--muted); } .hw-sel .pill { display: inline-block; padding: 2px 8px; border-radius: 6px; background: var(--red); color: #fff; font-weight: 700; letter-spacing: .08em; }
+
+/* v91: weekend card top 3 opens the session's full analysis */
+.hw-link { display: block; color: var(--fg); }
+.hw-go { display: block; margin-top: 10px; font-size: 13px; font-weight: 800; color: var(--fg); }
+.hw-link:active { opacity: .8; }
+.wk-strip[hidden] { display: none; }

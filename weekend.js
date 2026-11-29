@@ -195,7 +195,7 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
   }
 
   // ---------- practice: every session side by side ----------
-  function practiceBlock(P, M) {
+  function practiceBlock(P, M, opt = {}) {
     if (!P.length) return "";
     const n = P.length, cols = `grid-template-columns:minmax(0,1fr) repeat(${n},${n > 2 ? 50 : 62}px) 64px`;
     const pos = P.map((a) => Object.fromEntries(a.rows.map((r, i) => [r.id, { p: i + 1, g: r.best - a.rows[0].best, r }])));
@@ -204,7 +204,7 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
     const head = (extra) => `<div class="wk-th" style="${cols}"><span>Driver</span>${P.map((a) => `<span>${SH(a.slug)}</span>`).join("")}<span>${extra}</span></div>`;
     let html = "";
     // 1. timesheet
-    html += block("wk-practice", `Practice · ${P.map((a) => SH(a.slug)).join(" + ")}`, "Timesheet", `<div class="wk-table reveal">${head("Best")}${ids.map((id) => `<div class="wk-tr" style="${cols};--tc:${tcol(M, id)}">
+    if (!opt.noTimes) html += block("wk-practice", `${opt.label || "Practice"} · ${P.map((a) => SH(a.slug)).join(" + ")}`, opt.timesTitle || "Timesheet", `<div class="wk-table reveal">${head("Best")}${ids.map((id) => `<div class="wk-tr" style="${cols};--tc:${tcol(M, id)}">
       <b>${esc(nm(M, id))}</b>${pos.map((p) => { const c = p[id]; return c ? `<span class="wk-c ${c.p === 1 ? "p1" : c.p <= 3 ? "p3" : ""}"><em>${c.p}</em><small>${c.p === 1 ? lapT(c.r.best).slice(2) : "+" + c.g.toFixed(3)}</small></span>` : `<span class="wk-c dim">–</span>`; }).join("")}
       <span class="wk-c"><em class="mono">${best[id].best === b0 ? lapT(b0) : "+" + (best[id].best - b0).toFixed(3)}</em><small>${SH(best[id].s)}</small></span></div>`).join("")}</div>`,
       "Position and gap to the fastest in each session; last column: each driver's best lap of the weekend. Fuel and engine modes vary in practice.");
@@ -275,9 +275,12 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
   }
 
   // ---------- view + mount ----------
-  function parse(parts) { let meeting = null; parts.slice(1).forEach((p) => { if (/^m\d+$/.test(p)) meeting = +p.slice(1); }); return { meeting }; }
+  function parse(parts) { let meeting = null, slug = null; parts.slice(1).forEach((p) => { if (/^m\d+$/.test(p)) meeting = +p.slice(1); else if (SHORT[p]) slug = p; }); return { meeting, slug }; }
   function view(parts) {
-    const { meeting } = parse(parts), race = currentRace();
+    const { meeting, slug } = parse(parts), race = currentRace();
+    if (slug) return `<a class="back" href="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Home</a>
+      <div class="page-title reveal"><span class="kicker">${race.flag} ${esc(race.name)} · Round ${race.round}</span><h1>${esc(SHORT[slug])}</h1></div>
+      <div id="wk-strip" class="wk-strip reveal" hidden></div><div id="wk-body" class="wk-body"><div class="wk-loading"><span class="dim">Loading ${esc(SHORT[slug])}…</span></div></div>`;
     return `<div class="page-title reveal"><span class="kicker">${meeting ? "Past weekend" : `Round ${race.round} · ${esc(race.place || "")}`} · OpenF1 timing</span><h1>${meeting ? "Race weekend" : race.flag + " " + esc(race.name)}</h1></div>
       <div id="wk-strip" class="wk-strip reveal"></div><div id="wk-body" class="wk-body"><div class="wk-loading"><span class="dim">Loading the weekend…</span></div></div>`;
   }
@@ -293,7 +296,7 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
   }
 
   async function mount(app, parts) {
-    const { meeting } = parse(parts), race = currentRace();
+    const { meeting, slug } = parse(parts), race = currentRace();
     const body = app.querySelector("#wk-body"), stripEl = app.querySelector("#wk-strip");
     if (!body) return;
     const token = (mountedFor = location.hash + Date.now());
@@ -321,6 +324,17 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
         <span class="mono">${new Date(next.start).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })}</span><span class="mono dim">${Date.now() >= Date.parse(next.start) ? "data a few min after the flag" : "your time"}</span></div>` : "";
       const anyDone = list.length;
       const lockNote = locked || offline ? `<p class="wk-lock reveal">Live timing is locked while a session runs. Showing the data saved on this phone; it refreshes by itself after the flag.</p>` : "";
+      if (slug) {
+        const a = got[slug], s = sessions.find((x) => x.slug === slug);
+        let inner;
+        if (!a) inner = `<div class="panel wk-wait"><p>${s && Date.now() < Date.parse(s.start) ? `${esc(SHORT[slug])} starts ${new Date(s.start).toLocaleString(undefined, { weekday: "long", hour: "2-digit", minute: "2-digit" })} your time.` : "Timing data lands a few minutes after the flag. This page checks again every 2 minutes."}</p></div>`;
+        else if (a.quali) inner = keyTiles([], a, null, M) + qualiBlock(a, M) + practiceBlock([a], M, { label: "Qualifying", noTimes: true });
+        else if (a.race) inner = keyTiles([], null, a, M) + raceBlock(a, got[slug === "sprint" ? "sq" : "q"] || null, M) + practiceBlock([a], M, { label: SHORT[slug], timesTitle: "Fastest laps" });
+        else inner = keyTiles([a], null, null, M) + practiceBlock([a], M, { label: SHORT[slug] });
+        body.innerHTML = lockNote + inner + `<a class="wk-more reveal" href="#/">← Back to the weekend</a>`;
+        body.querySelectorAll(".reveal").forEach((e) => e.classList.add("in"));
+        return;
+      }
       body.innerHTML = nextTile + lockNote + (anyDone ? keyTiles(P, Q || SQ, R || SP, M) + raceBlock(R, Q, M) + qualiBlock(Q, M) + raceBlock(SP, SQ, M) + qualiBlock(SQ, M) + practiceBlock(P, M)
         : `<div class="panel wk-wait"><p>${offline ? "Can't reach the timing data right now (it is locked during live sessions). Trying again every 2 minutes." : "Nothing has run yet. Each session's numbers appear here a few minutes after it ends."}</p></div>`)
         + (!meeting ? `<a class="wk-more reveal" href="#/race/${race.round}">Track history and past races →</a>` : "");
@@ -403,7 +417,7 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
         const r = a.rows, t0 = r[0] ? r[0].best : 0;
         rows = r.slice(0, 3).map((x, i) => row(M, i + 1, x.id, i ? "+" + (x.best - t0).toFixed(3) : lapT(x.best), "", !i ? "win" : "")).join("");
       }
-      return `<ol class="ls-rows">${rows}</ol>`;
+      return `<a class="hw-link" href="#/weekend/${s.slug}"><ol class="ls-rows">${rows}</ol><span class="hw-go">Full ${esc(SHORT[s.slug].toLowerCase() === "qualifying" ? "qualifying" : SHORT[s.slug])} analysis →</span></a>`;
     };
     const draw = () => {
       if (!document.body.contains(el)) return;
