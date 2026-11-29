@@ -375,5 +375,67 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
         <h1>${race.flag} ${esc(last.place || race.place || "")}</h1><span class="ls-go" aria-hidden="true">→</span></span>
       <ol class="ls-rows">${rows}</ol>${facts.length ? `<p class="ls-note mono">${facts.join(" · ")}</p>` : ""}</a>`;
   }
-  return { view, mount, stop, homeLast };
+
+  // ---------- home page: every session of the current weekend, one chip each, data inline (v88) ----------
+  async function homeWeekend(el) {
+    if (!el) return;
+    const race = currentRace();
+    let sessions; try { sessions = await sessionsFor(null, race); } catch (e) { return; }
+    const done = sessions.filter((x) => Date.now() > Date.parse(x.end));
+    if (!done.length || !document.body.contains(el)) return;
+    const got = {};
+    let pick = null, all = false;
+    const teamName = (id) => (driver[id] && team[driver[id].team] ? team[driver[id].team].name : "");
+    const row = (M, pos, id, val, sub, cls) => `<li class="ls-row ${cls || ""}" style="--tc:${tcol(M, id)}"><span class="ls-pos num">${pos}</span>
+      <span class="ls-who"><b>${esc(nm(M, id))}</b><small>${esc(teamName(id))}</small></span><span class="ls-val"><b class="num">${val}</b>${sub ? `<small>${sub}</small>` : ""}</span></li>`;
+    const mini = (k, v, who) => `<div class="hw-t"><span class="kicker">${k}</span><b class="num">${v}</b><span>${who || ""}</span></div>`;
+    const panel = (s, a) => {
+      if (!a) return `<p class="note hw-wait">${Date.now() < Date.parse(s.start) ? `Starts ${new Date(s.start).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })} your time.` : "Timing data lands a few minutes after the flag."}</p>`;
+      const M = { names: a.names, colours: a.colours }, n = all ? 99 : 10;
+      let tiles = "", rows = "", foot = "";
+      if (a.race) {
+        const w = a.race[0], s2 = a.race[1];
+        tiles = mini("Winner", esc(nm(M, w.id)), s2 && s2.gap != null ? `by ${(+s2.gap).toFixed(3)}s` : "") + mini("Fastest lap", a.rows[0] ? lapT(a.rows[0].best) : "–", a.rows[0] ? esc(nm(M, a.rows[0].id)) : "")
+          + mini("Fastest stop", a.pits[0] ? a.pits[0].t.toFixed(1) + "s" : "–", a.pits[0] ? esc(nm(M, a.pits[0].id)) : "") + mini("Safety cars", a.flags.filter((f) => /SAFETY/.test(f.msg)).length, "incl. VSC");
+        rows = a.race.slice(0, n).map((x, i) => row(M, x.pos || "–", x.id, x.dnf ? "DNF" : !i ? "WIN" : x.gap != null && !isNaN(+x.gap) ? "+" + (+x.gap).toFixed(3) : esc(String(x.gap || "")), x.pts ? `+${x.pts} pts` : "", !i ? "win" : "")).join("");
+      } else if (a.quali) {
+        const lt = (x) => x.q.filter(Boolean).slice(-1)[0], p = lt(a.quali[0]), stage = (x) => (x.q[2] ? "Q3" : x.q[1] ? "Q2" : "Q1");
+        const sp = [...a.rows].sort((x, y) => y.top - x.top)[0];
+        tiles = mini("Pole", lapT(p), esc(nm(M, a.quali[0].id))) + mini("Gap to P2", a.quali[1] ? "+" + (lt(a.quali[1]) - p).toFixed(3) : "–", a.quali[1] ? esc(nm(M, a.quali[1].id)) : "")
+          + mini("Top speed", sp && sp.top ? sp.top : "–", sp ? esc(nm(M, sp.id)) + " · km/h" : "") + mini("Laps deleted", a.rows.reduce((t, r) => t + (r.deleted || 0), 0), "track limits");
+        rows = a.quali.slice(0, n).map((x, i) => row(M, x.pos, x.id, i ? "+" + (lt(x) - p).toFixed(3) : lapT(p), stage(x), !i ? "win" : "")).join("");
+        foot = ["Q1", "Q2"].map((q, k) => { const out = a.quali.filter((x) => (k ? x.q[1] && !x.q[2] : !x.q[1])).map((x) => esc(nm(M, x.id))); return out.length ? `Out in ${q}: ${out.join(", ")}` : ""; }).filter(Boolean).join("<br>");
+      } else {
+        const r = a.rows, t0 = r[0] ? r[0].best : 0, run = a.runs[0], sp = [...r].sort((x, y) => y.top - x.top)[0];
+        tiles = mini("Fastest", lapT(t0), r[0] ? esc(nm(M, r[0].id)) : "") + mini("Gap to P2", r[1] ? "+" + (r[1].best - t0).toFixed(3) : "–", r[1] ? esc(nm(M, r[1].id)) : "")
+          + mini("Best long run", run ? lapT(run.pace) : "–", run ? `${esc(nm(M, run.id))} · ${run.n} laps` : "no long runs") + mini("Top speed", sp && sp.top ? sp.top : "–", sp ? esc(nm(M, sp.id)) + " · km/h" : "");
+        rows = r.slice(0, n).map((x, i) => row(M, i + 1, x.id, i ? "+" + (x.best - t0).toFixed(3) : lapT(x.best), `${x.laps} laps${x.tyre ? " · " + x.tyre.toLowerCase() : ""}`, !i ? "win" : "")).join("");
+        const red = a.flags.filter((f) => /^RED/.test(f.msg)).length; if (red) foot = `${red} red flag${red > 1 ? "s" : ""}`;
+      }
+      const total = a.race ? a.race.length : a.quali ? a.quali.length : a.rows.length;
+      return `<div class="hw-tiles">${tiles}</div><ol class="ls-rows">${rows}</ol>${foot ? `<p class="ls-note mono">${foot}</p>` : ""}
+        ${total > 10 ? `<button type="button" class="hw-more" data-hw-all>${all ? "Show top 10" : `Show all ${total}`}</button>` : ""}`;
+    };
+    const draw = () => {
+      if (!document.body.contains(el)) return;
+      const s = sessions.find((x) => x.slug === pick) || done[done.length - 1];
+      const chips = sessions.map((x) => { const fin = Date.now() > Date.parse(x.end), live = !fin && Date.now() >= Date.parse(x.start);
+        return `<button type="button" class="hw-chip ${x === s ? "on" : ""} ${fin ? "done" : live ? "live" : ""}" data-hw="${x.slug}"><b>${esc(SH(x.slug) === "Q" ? "QUALI" : SH(x.slug))}</b><span class="mono">${fin ? (got[x.slug] ? "✓" : "…") : live ? "LIVE" : new Date(x.start).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })}</span></button>`; }).join("");
+      el.innerHTML = `<section class="latest hw">
+        <span class="ls-head"><span class="ls-latest">${race.flag} ${esc(race.name)} · this weekend</span>
+          <span class="kicker"><b class="pill">${esc(SHORT[s.slug])}</b> · Round ${race.round} · ${new Date(s.start).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</span></span>
+        <div class="hw-chips">${chips}</div>${locked ? `<p class="wk-lock">Live timing is locked during sessions; showing data saved on this phone.</p>` : ""}${panel(s, got[s.slug])}</section>`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-hw]"); if (b) { pick = b.dataset.hw; all = false; draw(); return; }
+      if (e.target.closest("[data-hw-all]")) { all = !all; draw(); }
+    });
+    // newest first so the default view fills quickly
+    for (const s of [...done].reverse()) {
+      try { const a = await loadSession(s); if (a) got[s.slug] = a; } catch (e) { /* not out yet */ }
+      if (!document.body.contains(el)) return;
+      draw();
+    }
+  }
+  return { view, mount, stop, homeLast, homeWeekend };
 };

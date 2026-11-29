@@ -1272,3 +1272,19 @@ html.story-open, html.story-open body { overflow: hidden; }
 .upnext .un-chip span { font-size: 10px !important; line-height: 1.2; margin: 0; letter-spacing: 0; }
 .upnext .un-race { font-size: 12px; }
 .wk-lock { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(245,183,0,.12); border-left: 3px solid #F5B700; font-size: 12px; line-height: 1.45; color: var(--soft, #B9BDC4); }
+
+/* v88: Weekend tab folded into Home: session chips + inline data; four tabs again */
+.tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hw-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 12px 0 4px; }
+.hw-chips::-webkit-scrollbar { display: none; }
+.hw-chip { flex: none; display: flex; flex-direction: column; gap: 2px; min-width: 62px; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid var(--line); color: var(--fg); cursor: pointer; text-align: left; }
+.hw-chip b { font: italic 800 12px var(--display); font-stretch: 112%; text-transform: uppercase; white-space: nowrap; }
+.hw-chip span { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.hw-chip.done span { color: #3DDC84; } .hw-chip.live span { color: var(--red-text, #FF5A4E); font-weight: 700; }
+.hw-chip.on { background: #fff; border-color: #fff; color: #111; } .hw-chip.on span { color: #555; }
+.hw-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 10px 0 6px; }
+.hw-t { display: flex; flex-direction: column; gap: 1px; padding: 9px 10px; border-radius: 10px; background: rgba(255,255,255,.05); min-width: 0; }
+.hw-t .kicker { font-size: 9.5px; color: var(--muted); } .hw-t b { font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hw-t span:last-child { font-size: 11px; color: var(--soft, #B9BDC4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hw-more { margin-top: 10px; width: 100%; min-height: 40px; border-radius: 12px; border: 1px solid var(--line); background: none; color: var(--fg); font: 700 13px var(--display); cursor: pointer; }
+.hw-wait { margin: 12px 0 4px; }

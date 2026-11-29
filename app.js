@@ -1,6 +1,6 @@
 /* ONE F1 (formerly Stat Lab) — mobile app shell: hash router + views. */
 (function () {
-  const APP_VERSION = "v87"; // keep in step with VERSION in sw.js
+  const APP_VERSION = "v88"; // keep in step with VERSION in sw.js
   const S = window.SEASON;
   const NEWS = window.NEWS || [];
   const PREVIEWS = window.PREVIEWS || {};
@@ -225,10 +225,10 @@
     const chips = ses.map((x) => { const done = Date.parse(x.end) <= now, on = x === nx;
       return `<span class="un-chip ${done ? "done" : on ? (live ? "live" : "next") : ""}"><b>${SESS_SHORT[x.name] || esc(x.name)}</b><span class="mono">${done ? "✓" : on && live ? "LIVE" : esc(when(x))}</span></span>`; }).join("");
     return `<div class="next upnext t-wet reveal">
-      <a href="#/weekend"><span class="kicker">Up next · Round ${r.round} · ${r.flag} ${esc(r.name)}</span>
+      <a href="#/race/${r.round}"><span class="kicker">Up next · Round ${r.round} · ${r.flag} ${esc(r.name)}</span>
       <b>${esc(SESS_LONG[nx.name] || nx.name)}</b>
       <span class="mono countdown" data-start="${esc(nx.start)}" data-live="Live now"></span>
-      <span class="mono dim">${live ? "On track now · results here a few minutes after the flag" : `${esc(when(nx))} your time`}</span></a>
+      <span class="mono dim">${live ? "On track now · results below a few minutes after the flag" : `${esc(when(nx))} your time`}</span></a>
       <div class="un-chips">${chips}</div>
       <span class="mono dim un-race">Lights out ${esc(localStart(r))} your time</span>
       <button class="cal" type="button" data-ics="${r.round}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>Add to calendar</button>
@@ -1428,7 +1428,7 @@
     if (PLAY && p0 === "play") PLAY.mount(app);
     app.querySelectorAll(".sn-nav [data-jump]").forEach((b) => b.addEventListener("click", () => { const t = document.getElementById(b.dataset.jump); if (t) scrollTo({ top: t.getBoundingClientRect().top + scrollY - 64, behavior: "smooth" }); }));
     if (WEEKEND) { if (p0 === "weekend") WEEKEND.mount(app, parts); else WEEKEND.stop(); }
-    if (WEEKEND && !p0) { const L = latestCand(); WEEKEND.homeLast(document.getElementById("home-last"), L ? L.at : 0); }
+    if (WEEKEND && !p0) WEEKEND.homeWeekend(document.getElementById("home-last"));
     tabs.forEach((t) => {
       const on = t.dataset.tab === tab;
       t.classList.toggle("on", on);

@@ -14,13 +14,15 @@ Never add a workflow that pushes to `main` automatically.
 
 ## Map
 - `index.html`: shell, intro splash (logo on app black, then it lands in the header), header with the Guide button, glass tab bar.
-- Tabs (v80): Home `#/`, Weekend `#/weekend`, Season `#/season` (was Lab; `#/lab` still works), Play `#/play`, Archive `#/archive`.
+- Tabs (v88): Home `#/`, Season `#/season` (was Lab; `#/lab` still works), Play `#/play`, Archive `#/archive`.
+  The Weekend tab is gone (v88): its data lives on Home (`WEEKEND.homeWeekend`: chips per session, tiles + top 10 / all).
+  `#/weekend` still opens the full one-page analysis for deep links, but nothing links to it.
 - Archive (`viewArchive`, `archiveStories`): every season 1950–last year as a story circle (champion, title fight, constructors,
   winners) plus all-time record stories, played in the home story viewer. Data: archive.js from `tools/build_archive.py` (Jolpica).
 - `app.js`: everything else (routes `#/`, `#/weekend`, `#/play`, `#/season`, `#/news/ID` (articles, no tab), `#/race/N`, `#/driver/ID`, `#/welcome`, …).
   - `helmet(id, opts)` draws every driver image. It shows a cartoon portrait when `portraits.js` lists one, else the helmet (`helmetSVG`).
-  - Home (v81): stories row, Up next (`upNext`: next session, countdown, weekend chips), latest session (`latestSession` from season data,
-    replaced live by `WEEKEND.homeLast` when a newer session's OpenF1 data exists), Latest updates (`latestUpdates`, newest NEWS), following, standings.
+  - Home (v88): stories row, Up next (`upNext`), this weekend's sessions (`#home-last`: `latestSession` card first, replaced by
+    `WEEKEND.homeWeekend` = one chip per session, data inline, opens on the latest), Latest updates, following, standings.
   - Race preview: weekend schedule (`weekendSchedule`). Race analysis: `raceInsights`. Season tab (v87, simplified): filter Season / R1…Rn (`#/season`, `#/season/r/N`); five sections (Race pace · Quali pace ·
     Tyres · Results · Development), each = one chart (`hbars`/`lineChart`) under a headline that states the takeaway
     (`viewSeasonSimple`, `viewSeasonRound`). Keep it simple: no deep tables. lab.js still feeds quali pace and development.
