@@ -1411,3 +1411,8 @@ html.story-open, html.story-open body { overflow: hidden; }
 .in-moves em { font-style: normal; font-weight: 700; text-align: right; } .in-moves .up { color: #2FB34A; } .in-moves .dn { color: var(--red); }
 .in-moves li.in-sep { background: none; border: 0; padding: 6px 0 0; display: block; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .in-ty { display: inline-flex; align-items: center; gap: 4px; } .in-ty::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--ty); }
+
+/* v101: results / standings rows: the portrait fills the whole tile (no team-colour frame around it) */
+.sr-ph { position: relative; }
+.sr-ph .portrait { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }
+.sr-ph .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; object-position: center 30%; border-radius: 0; box-shadow: none; background: none; }
