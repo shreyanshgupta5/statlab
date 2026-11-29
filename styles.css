@@ -1328,3 +1328,29 @@ html.story-open, html.story-open body { overflow: hidden; }
 .cs-key .cs-k3 { background: #3B8BFF; margin-left: 8px; }
 .cs-reftxt { font: 700 56px var(--num); fill: #3B8BFF; paint-order: stroke; stroke: #0E0F12; stroke-width: 10px; }
 .cs-qtxt { font: 700 64px var(--num); fill: #F5B700; paint-order: stroke; stroke: #0E0F12; stroke-width: 10px; }
+
+/* v96: More tab (Seasons, Drivers, Teams, Legends, Compare) */
+.mo-nav { top: 56px; }
+.mo-nav a { flex: none; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font: 700 12px var(--display); }
+.mo-nav a.on { background: #fff; color: #111; border-color: #fff; }
+.mo-search { width: 100%; min-height: 44px; margin-top: 10px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font: 500 15px var(--display); }
+.mo-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.mo-list a { display: grid; grid-template-columns: 36px minmax(0, 1fr) 46px 46px; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--card); color: var(--fg); }
+.mo-list b { display: flex; flex-direction: column; font: italic 800 14px var(--display); text-transform: uppercase; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mo-list b small { font: 500 11px var(--mono); text-transform: none; color: var(--muted); }
+.mo-n { display: flex; flex-direction: column; align-items: flex-end; } .mo-n em { font-style: normal; font-size: 18px; font-weight: 700; } .mo-n small { font-size: 9px; color: var(--muted); }
+.mo-face { font-size: 11px; }
+.mo-hero { display: flex; gap: 14px; align-items: center; margin-top: 10px; } .mo-hero h1 { font: italic 900 30px/1 var(--display); text-transform: uppercase; } .mo-hero .dim { font-size: 12px; margin-top: 6px; }
+.mo-bars { display: flex; align-items: flex-end; gap: 3px; height: 140px; margin-top: 10px; padding: 12px 12px 4px; border-radius: 14px; background: var(--card); overflow-x: auto; }
+.mo-bars div { flex: 1 0 12px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; }
+.mo-bars i { width: 100%; border-radius: 3px 3px 0 0; background: var(--red); } .mo-bars span { font-size: 8px; color: var(--muted); }
+.mo-pick { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; margin-top: 10px; }
+.mo-pick > div { display: flex; flex-direction: column; align-items: center; gap: 8px; } .mo-pick select { width: 100%; min-height: 40px; border-radius: 10px; background: var(--card); color: var(--fg); border: 1px solid var(--line); font: 700 12px var(--display); }
+.mo-vs { font: italic 900 20px var(--display); color: var(--muted); }
+.mo-verdict { margin-top: 12px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, #F5B700 14%, var(--card)); border-left: 3px solid #F5B700; }
+.mo-verdict b { display: block; font: italic 900 22px var(--display); text-transform: uppercase; margin-top: 2px; }
+.mo-cmp { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--card); }
+.mo-cr { display: grid; grid-template-columns: 44px 1fr 84px 1fr 44px; gap: 6px; align-items: center; font-size: 13px; }
+.mo-cr b { text-align: center; font-size: 11px; color: var(--soft, #B9BDC4); } .mo-cr .mono { font-size: 15px; font-weight: 700; } .mo-cr .mono:last-child { text-align: right; } .mo-cr .hot { color: #F5B700; }
+.mo-cb { height: 10px; border-radius: 5px; background: rgba(255,255,255,.06); overflow: hidden; display: flex; } .mo-cb.l { justify-content: flex-end; }
+.mo-cb i { display: block; height: 100%; background: #fff; border-radius: 5px; } .mo-cb.l i { background: var(--red); }

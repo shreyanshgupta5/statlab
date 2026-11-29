@@ -3,3 +3,4 @@ __pycache__/
 .DS_Store
 site/
 statlab-upload.zip
+tools/.alltime_cache.json

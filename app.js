@@ -1,6 +1,6 @@
 /* ONE F1 (formerly Stat Lab) — mobile app shell: hash router + views. */
 (function () {
-  const APP_VERSION = "v95"; // keep in step with VERSION in sw.js
+  const APP_VERSION = "v96"; // keep in step with VERSION in sw.js
   const S = window.SEASON;
   const NEWS = window.NEWS || [];
   const PREVIEWS = window.PREVIEWS || {};
@@ -1387,6 +1387,110 @@
       ${seasonFilter(r)}${seasonNav(false)}${html}
       <p class="foot">Data: OpenF1 laps and stints, qualifying and results · unofficial fan project.</p></div>`;
   }
+
+  /* ---------- v96: More tab: Seasons (the archive stories), Drivers, Teams, Legends, Compare (alltime.js) ---------- */
+  const AT = () => window.ALLTIME || { drivers: {}, teams: {} };
+  const LEGENDS = ["fangio", "clark", "stewart", "lauda", "prost", "senna", "michael_schumacher", "hakkinen", "alonso", "vettel", "hamilton", "max_verstappen"];
+  const norm = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  // the app's own driver id (for portraits and team colours) when an all-time driver is on the current grid
+  const appIdOf = (eid) => { const x = AT().drivers[eid]; if (!x) return null; const last = norm(x.n.split(" ").slice(-1)[0]), first = norm(x.n.split(" ")[0]);
+    const d = S.DRIVERS.find((d2) => norm(d2.last) === last && norm(d2.first) === first); return d ? d.id : null; };
+  const pctOf = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
+  const moreTabs = (cur) => `<nav class="sn-nav mo-nav">${[["seasons", "Seasons"], ["drivers", "Drivers"], ["teams", "Teams"], ["legends", "Legends"], ["compare", "Compare"]]
+    .map(([k, t]) => `<a class="${cur === k ? "on" : ""}" href="#/more/${k}">${t}</a>`).join("")}</nav>`;
+  const faceAT = (eid, size) => { const a = appIdOf(eid), x = AT().drivers[eid];
+    if (a) return helmet(a, { size, look: 3 });
+    const col = histCol(x && x.teams[x.teams.length - 1]);
+    return `<span class="sv-code mo-face" style="--tc:${col};width:${size}px;height:${size}px">${esc(norm(x ? x.n.split(" ").slice(-1)[0] : eid).slice(0, 3).toUpperCase())}</span>`; };
+  const statTile = (k, v, sub) => `<div class="wk-tile"><span class="kicker">${k}</span><b class="mono">${v}</b>${sub ? `<span class="mono dim">${sub}</span>` : ""}</div>`;
+
+  function moreDrivers() {
+    const D = AT().drivers, ids = Object.keys(D).sort((a, b) => D[b].titles.length - D[a].titles.length || D[b].wins - D[a].wins || D[b].podiums - D[a].podiums);
+    return `${sectionHead(`${ids.length} drivers · ${AT().from}–${AT().to}`, "Drivers", `<p class="note">Every podium finisher and today's grid. Search, or tap a driver.</p>`)}
+      <input class="mo-search" type="search" placeholder="Search a driver" data-mo-search aria-label="Search a driver">
+      <ul class="mo-list">${ids.map((id) => { const x = D[id];
+        return `<li data-mo-name="${esc(norm(x.n))}"><a href="#/more/drivers/${id}">${faceAT(id, 36)}<b>${esc(x.n)}<small>${esc(x.nat)} · ${x.seasons[0]}–${x.seasons[x.seasons.length - 1]}</small></b>
+          <span class="mo-n"><em class="mono">${x.titles.length}</em><small>titles</small></span><span class="mo-n"><em class="mono">${x.wins}</em><small>wins</small></span></a></li>`; }).join("")}</ul>`;
+  }
+  function moreDriver(id) {
+    const x = AT().drivers[id];
+    if (!x) return `<p class="note">Driver not found.</p>`;
+    const yrs = Object.keys(x.by).sort(), maxW = Math.max(1, ...yrs.map((y) => x.by[y][1]));
+    const bars = `<div class="mo-bars">${yrs.map((y) => { const [pos, w] = x.by[y]; return `<div title="${y}: ${w} wins, P${pos || "–"}"><i style="height:${Math.max(3, (w / maxW) * 100)}%;${x.titles.includes(+y) ? "background:#F5B700" : ""}"></i><span class="mono">${String(y).slice(2)}</span></div>`; }).join("")}</div>`;
+    return `<a class="back" href="#/more/drivers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Drivers</a>
+      <div class="mo-hero">${faceAT(id, 84)}<div><span class="kicker">${esc(x.nat)}${x.dob ? " · born " + x.dob.slice(0, 4) : ""} · ${x.seasons.length} seasons</span><h1>${esc(x.n)}</h1>
+        <p class="dim">${x.teams.map((t) => esc(t)).join(" · ")}</p></div></div>
+      <div class="wk-tiles">${statTile("World titles", x.titles.length, x.titles.join(", ") || "best P" + (x.best < 99 ? x.best : "–"))}${statTile("Wins", x.wins, pctOf(x.wins, x.starts) + "% of starts")}
+        ${statTile("Podiums", x.podiums, pctOf(x.podiums, x.starts) + "% of starts")}${statTile("Poles", x.poles, pctOf(x.poles, x.starts) + "% of starts")}
+        ${statTile("Starts", x.starts, `${x.seasons[0]}–${x.seasons[x.seasons.length - 1]}`)}${statTile("Points", Math.round(x.pts), "as awarded each season")}</div>
+      ${sectionHead("Season by season", "Wins per season", `<p class="note">Gold = championship year.</p>`)}${bars}
+      <a class="wk-more" href="#/more/compare/${id}/${id === "hamilton" ? "michael_schumacher" : "hamilton"}">Compare with another driver →</a>`;
+  }
+  function moreTeams() {
+    const T = AT().teams, ids = Object.keys(T).filter((k) => T[k].wins > 0 || T[k].titles.length).sort((a, b) => T[b].titles.length - T[a].titles.length || T[b].wins - T[a].wins);
+    const rest = Object.keys(T).length - ids.length;
+    return `${sectionHead(`Constructors since 1958 · ${ids.length} race-winning teams`, "Teams")}
+      <ul class="mo-list">${ids.map((id) => { const t = T[id];
+        return `<li><a href="#/more/teams/${id}"><span class="sv-code mo-face" style="--tc:${histCol(t.n)};width:36px;height:36px">${esc(t.n.slice(0, 3).toUpperCase())}</span><b>${esc(t.n)}<small>${esc(t.nat)} · ${t.seasons[0]}–${t.seasons[t.seasons.length - 1]}</small></b>
+          <span class="mo-n"><em class="mono">${t.titles.length}</em><small>titles</small></span><span class="mo-n"><em class="mono">${t.wins}</em><small>wins</small></span></a></li>`; }).join("")}</ul>
+      <p class="note">${rest} more teams raced without winning.</p>`;
+  }
+  function moreTeam(id) {
+    const t = AT().teams[id]; if (!t) return `<p class="note">Team not found.</p>`;
+    const champs = Object.entries(AT().drivers).filter(([, x]) => x.titles.some((y) => (x.by[y] || []).length && t.seasons.includes(y) && x.teams.some((n) => n === t.n)))
+      .map(([eid, x]) => [eid, x.titles.filter((y) => t.seasons.includes(y))]);
+    return `<a class="back" href="#/more/teams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Teams</a>
+      <div class="page-title"><span class="kicker">${esc(t.nat)} · ${t.seasons.length} seasons since 1958</span><h1 style="color:${histCol(t.n)}">${esc(t.n)}</h1></div>
+      <div class="wk-tiles">${statTile("Constructors' titles", t.titles.length, t.titles.join(", ") || "best P" + (t.best < 99 ? t.best : "–"))}${statTile("Wins", t.wins, "since 1958")}
+        ${statTile("Seasons", t.seasons.length, `${t.seasons[0]}–${t.seasons[t.seasons.length - 1]}`)}${statTile("Points", Math.round(t.pts), "as awarded")}</div>
+      ${champs.length ? `${sectionHead("Drivers' champions with the team", "Champions")}<ul class="mo-list">${champs.map(([eid, ys]) => `<li><a href="#/more/drivers/${eid}">${faceAT(eid, 36)}<b>${esc(AT().drivers[eid].n)}<small>${ys.join(", ")}</small></b></a></li>`).join("")}</ul>` : ""}`;
+  }
+  function legendStories() {
+    const D = AT().drivers, all = Object.values(D), rank = (k, v) => all.filter((x) => x[k] > v).length + 1;
+    return LEGENDS.filter((id) => D[id]).map((id) => { const x = D[id], last = x.n.split(" ").slice(-1)[0], col = histCol(x.teams[x.teams.length - 1]);
+      const peak = Object.entries(x.by).sort((a, b) => b[1][1] - a[1][1])[0];
+      return { id: `legend-${id}`, at: 0, when: `${x.seasons[0]}–${x.seasons[x.seasons.length - 1]}`, label: x.n, cover: { text: String(x.titles.length) + "★", hook: last.slice(0, 3).toUpperCase(), bg: col }, color: col,
+        slides: [
+          { kicker: `${x.nat} · ${x.seasons[0]}–${x.seasons[x.seasons.length - 1]}`, title: x.n, stat: String(x.titles.length), statLabel: `world title${x.titles.length === 1 ? "" : "s"}${x.titles.length ? ": " + x.titles.join(", ") : ""}` },
+          { kicker: "The numbers · all-time rank", title: `${x.wins} wins from ${x.starts} starts`, rows: [[rank("wins", x.wins), "WIN", x.wins + " wins", "Wins", col], [rank("poles", x.poles), "POL", x.poles + " poles", "Poles", col], [rank("podiums", x.podiums), "POD", x.podiums + " podiums", "Podiums", col]] },
+          { kicker: "Best season", title: `${peak[0]}: ${peak[1][1]} wins`, stat: pctOf(x.wins, x.starts) + "%", statLabel: "of all his starts were wins", text: `Raced for ${x.teams.join(", ")}.`, link: `#/more/drivers/${id}`, linkText: "Full career" },
+        ] }; });
+  }
+  function moreLegends() {
+    const L = legendStories();
+    STORY_LIST = L;
+    return `${sectionHead("The all-time greats · tap to play", "Legends")}<div class="story-row">${L.map((st, i) => `<button class="story-c" type="button" data-story="${i}" style="--sc:${st.color}" aria-label="${esc(st.label)} story"><span class="ring"><span class="disc">${storyCover(st, 64)}</span></span><span class="lbl">${esc(st.label)}</span></button>`).join("")}</div>
+      <ul class="mo-list" style="margin-top:14px">${LEGENDS.filter((id) => AT().drivers[id]).map((id) => { const x = AT().drivers[id];
+        return `<li><a href="#/more/drivers/${id}">${faceAT(id, 36)}<b>${esc(x.n)}<small>${x.titles.length} titles · ${x.wins} wins · ${x.poles} poles</small></b></a></li>`; }).join("")}</ul>`;
+  }
+  function moreCompare(a, b) {
+    const D = AT().drivers, ids = Object.keys(D).sort((p, q) => D[p].n.split(" ").slice(-1)[0].localeCompare(D[q].n.split(" ").slice(-1)[0]));
+    a = D[a] ? a : "hamilton"; b = D[b] ? b : "michael_schumacher";
+    const A = D[a], B = D[b], sel = (cur, side) => `<select data-mo-cmp="${side}">${ids.map((id) => `<option value="${id}" ${id === cur ? "selected" : ""}>${esc(D[id].n)}</option>`).join("")}</select>`;
+    const rows = [["World titles", (x) => x.titles.length], ["Wins", (x) => x.wins], ["Podiums", (x) => x.podiums], ["Poles", (x) => x.poles], ["Starts", (x) => x.starts],
+      ["Win rate", (x) => pctOf(x.wins, x.starts), "%"], ["Podium rate", (x) => pctOf(x.podiums, x.starts), "%"], ["Pole rate", (x) => pctOf(x.poles, x.starts), "%"], ["Seasons", (x) => x.seasons.length]];
+    let ta = 0, tb = 0;
+    const body = rows.map(([k, f, u]) => { const va = f(A), vb = f(B), mx = Math.max(va, vb) || 1; if (k !== "Starts" && k !== "Seasons") { if (va > vb) ta++; else if (vb > va) tb++; }
+      return `<div class="mo-cr"><span class="mono ${va > vb ? "hot" : ""}">${va}${u || ""}</span><span class="mo-cb l"><i style="width:${(va / mx) * 100}%"></i></span><b>${k}</b><span class="mo-cb"><i style="width:${(vb / mx) * 100}%"></i></span><span class="mono ${vb > va ? "hot" : ""}">${vb}${u || ""}</span></div>`; }).join("");
+    const verdict = ta === tb ? "Dead level" : `${(ta > tb ? A : B).n.split(" ").slice(-1)[0]} leads ${Math.max(ta, tb)}–${Math.min(ta, tb)}`;
+    return `${sectionHead("Head to head · career stats", "Compare")}
+      <div class="mo-pick"><div>${faceAT(a, 64)}${sel(a, "a")}</div><span class="mo-vs">VS</span><div>${faceAT(b, 64)}${sel(b, "b")}</div></div>
+      <div class="mo-verdict"><span class="kicker">On titles, wins, podiums, poles and the three rates</span><b>${esc(verdict)}</b></div>
+      <div class="mo-cmp">${body}</div>
+      <p class="note">Poles = started the race from pole (grid data, can differ slightly from official pole counts in early decades). Rates are per race start. Points systems and season lengths changed a lot over the years, so totals favour modern drivers; the rates level that out a little.</p>`;
+  }
+  function viewMore(parts) {
+    const [, sec, id, id2] = parts, cur = sec || "seasons";
+    let body;
+    if (!window.ALLTIME && cur !== "seasons") body = `<p class="note">All-time data is still loading.</p>`;
+    else if (cur === "drivers") body = id ? moreDriver(id) : moreDrivers();
+    else if (cur === "teams") body = id ? moreTeam(id) : moreTeams();
+    else if (cur === "legends") body = moreLegends();
+    else if (cur === "compare") body = moreCompare(id, id2);
+    else body = viewArchive().replace(/^\s*<div class="page-title reveal">[\s\S]*?<\/div>/, "");
+    return `<div class="page-title reveal"><span class="kicker">F1 since 1950</span><h1>More</h1></div>${moreTabs(cur)}<div class="mo-body">${body}</div>`;
+  }
+
   function viewLab(sel, arg) {
     if (sel === "r" && raceByRound[+arg]) return viewSeasonRound(+arg);
     return viewSeasonSimple();
@@ -1417,7 +1521,8 @@
     else if (p0 === "weekend" && WEEKEND) { html = WEEKEND.view(parts); tab = "weekend"; }
     else if (p0 === "play" && PLAY) { html = PLAY.view(parts); tab = "play"; }
     else if (p0 === "welcome") { html = viewSeason(); tab = "season"; setTimeout(() => openWelcome(p1 === "install" ? 2 : 0)); }
-    else if (p0 === "archive") { html = viewArchive(); tab = "archive"; }
+    else if (p0 === "archive") { html = viewMore(["more", "seasons"]); tab = "archive"; }
+    else if (p0 === "more") { html = viewMore(parts); tab = "archive"; }
     else if (p0 === "lab" || p0 === "season") { html = viewLab(p1, p2); tab = "lab"; }
     else if (p0 === "duel") { html = viewDuelRace(p1, p2, p3 === "race" ? Number(p4) : undefined); tab = "lab"; }
     else { html = viewMissing("That page doesn't exist."); tab = ""; }
@@ -1435,6 +1540,11 @@
     });
     window.scrollTo(0, 0);
 
+    // More tab: driver search and the compare pickers
+    const ms = app.querySelector("[data-mo-search]");
+    if (ms) ms.addEventListener("input", () => { const q = norm(ms.value.trim()); app.querySelectorAll("[data-mo-name]").forEach((li) => { li.hidden = !!q && !li.dataset.moName.includes(q); }); });
+    app.querySelectorAll("[data-mo-cmp]").forEach((sl) => sl.addEventListener("change", () => {
+      location.hash = `#/more/compare/${app.querySelector('[data-mo-cmp="a"]').value}/${app.querySelector('[data-mo-cmp="b"]').value}`; }));
     const pa = document.getElementById("pa"), pb = document.getElementById("pb");
     if (pa && pb) {
       const rd = pa.closest(".pickers").dataset.round; // Stat Lab: stay on the race tab when switching drivers
