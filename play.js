@@ -37,6 +37,7 @@ window.PLAY_INIT = function (ctx) {
     tracks: { name: "Guess the Track", lvl: 3, tag: "Circuits", blurb: "A circuit draws itself in. Name it before it's finished. Faster = more points.", unit: "pts" },
     podium: { name: "Podium Predictor", lvl: 5, tag: "Every race", blurb: "Call the top 3 before the next race. Scored when the results land.", unit: "" },
     pitwall: { name: "Pit Wall", lvl: 1, tag: "Strategy · skill + luck", blurb: "Call the tyres and pit stops lap by lap against five rivals. The safety car can make or break you.", unit: " pts" },
+    apex: { name: "Corner Speed", lvl: 1, tag: "Telemetry", blurb: "A corner lights up on the track map. Guess the fastest speed anyone carried through it in qualifying.", unit: " pts" },
     draft: { name: "Grid Draft", lvl: 1, tag: "Draft · skill + luck", blurb: "Snake-draft five drivers against the app, then lights out. Form matters, race day decides.", unit: " pts" },
   };
   const BADGES = {
@@ -50,6 +51,7 @@ window.PLAY_INIT = function (ctx) {
     pro: ["🎓", "Pro mode", "8+/10 in Pro Higher or Lower"],
     strategist: ["🧠", "Strategist", "Win a Pit Wall race"],
     draftking: ["🃏", "Draft king", "Beat the app by 30+ in Grid Draft"],
+    apex: ["🎯", "Apex hunter", "3 corners within 5 km/h"],
   };
 
   const today = () => new Date().toISOString().slice(0, 10);
@@ -268,7 +270,7 @@ window.PLAY_INIT = function (ctx) {
     return `<section class="play pl-stage" data-pl-game="${g}" ${ch ? `data-pl-ch="${ch.seed}-${ch.score}-${encodeURIComponent(ch.name)}${ch.mode ? "-" + ch.mode : ""}"` : ""}>
       <a class="pl-back" href="#/play">‹ Play</a>
       <div class="pl-intro reveal"><span class="kicker">${esc(G.tag.toUpperCase())}</span><h1>${G.name}</h1>
-        ${ch ? `<div class="pl-card pl-chal"><span>🥊 Challenge from</span><b>${esc(ch.name)}</b><span>Score to beat: <b class="led">${esc(scoreTxt)}</b>${ch.mode === "pro" ? " · Pro mode" : ""}</span><small>Same ${g === "lights" ? "lights" : g === "tracks" ? "circuits" : g === "pitwall" ? "race and safety cars" : g === "draft" ? "race-day luck" : "questions"} they had. Beat it to win.</small></div>` : ""}
+        ${ch ? `<div class="pl-card pl-chal"><span>🥊 Challenge from</span><b>${esc(ch.name)}</b><span>Score to beat: <b class="led">${esc(scoreTxt)}</b>${ch.mode === "pro" ? " · Pro mode" : ""}</span><small>Same ${g === "lights" ? "lights" : g === "tracks" ? "circuits" : g === "pitwall" ? "race and safety cars" : g === "draft" ? "race-day luck" : g === "apex" ? "corners" : "questions"} they had. Beat it to win.</small></div>` : ""}
         <p class="pl-sub">${G.blurb}</p>
         <button class="btn pl-start" type="button" data-pl-start="${ch && ch.mode === "pro" ? "pro" : ""}">${ch ? "Accept challenge" : "Start"}</button>
         ${g === "lights" ? boardHtml() : ""}
@@ -319,7 +321,7 @@ window.PLAY_INIT = function (ctx) {
       const ch = stage.dataset.plCh ? decodeC(stage.dataset.plCh) : null;
       const mode = again ? again.dataset.plAgain : b.dataset.plStart;
       const seed = ch ? ch.seed : newSeed();
-      ({ lights: runLights, hilo: runHilo, tracks: runTracks, pitwall: runPitWall, draft: runDraft })[stage.dataset.plGame](stage, seed, ch, mode);
+      ({ lights: runLights, hilo: runHilo, tracks: runTracks, pitwall: runPitWall, draft: runDraft, apex: runApex })[stage.dataset.plGame](stage, seed, ch, mode);
     });
   }
   const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
@@ -355,7 +357,7 @@ window.PLAY_INIT = function (ctx) {
     </div>`;
   }
   const fmt = (g, s) => (g === "lights" ? `${s} ms` : g === "hilo" ? `${s}/10` : `${s} pts`);
-  const shareMore = { pitwall: (s) => `I scored ${s} pts calling the strategy on ONE F1 Pit Wall 🧠 Same race, same safety cars. Your call 👇`, draft: (s) => `My Grid Draft team scored ${s} pts on ONE F1 🃏 Same race-day luck for you. Beat it 👇` };
+  const shareMore = { apex: (s) => `I scored ${s}/500 guessing F1 corner speeds on ONE F1 🎯 Same corners, your turn 👇`, pitwall: (s) => `I scored ${s} pts calling the strategy on ONE F1 Pit Wall 🧠 Same race, same safety cars. Your call 👇`, draft: (s) => `My Grid Draft team scored ${s} pts on ONE F1 🃏 Same race-day luck for you. Beat it 👇` };
   const shareText = (g, s, ch) => shareMore[g] ? shareMore[g](s) : g === "lights" ? `I reacted in ${s} ms to the F1 start lights 🚦 Can you beat me?` : g === "hilo" ? `I got ${s}/10 on F1 Higher or Lower${ch ? ` (vs ${ch.name})` : ""}. Same questions, your turn 👇` : `I scored ${s} pts naming F1 circuits 🗺️ Beat that 👇`;
   const unlocksAt = (n) => { const u = [...Object.values(GAMES).filter((g) => g.lvl === n).map((g) => g.name), ...Object.values(LIVERIES).filter((v) => v.lvl === n).map((v) => v.name + " helmet"), ...(n === 6 ? ["Pro mode"] : [])]; return u.length ? `<span>Unlocked: ${esc(u.join(", "))}</span>` : ""; };
 
@@ -614,6 +616,73 @@ window.PLAY_INIT = function (ctx) {
         <div class="pl-card pw-luck"><span class="kicker">LUCK REPORT</span>${luck.length ? `<ul>${luck.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>A clean race: the form guide held.</p>"}</div>`;
       finish(stage, "draft", seed, a, Math.round(a / 2) + (win ? 20 : 5), win && a - b >= 30 ? ["draftking"] : [], ch, mode, detail);
     };
+    show();
+  }
+
+
+  /* ---------- Corner Speed: a corner is shown on the track map, you guess the fastest apex speed of qualifying ---------- */
+  // corners = clear minima in the pole lap's speed trace (same rule as tools/build_duels.py), so index i = track point i
+  const cornerIdx = (speed, gap = 4) => { const idx = []; for (let i = 2; i < speed.length - 2; i++) { const w = speed.slice(Math.max(0, i - gap), i + gap + 1);
+    if (speed[i] === Math.min(...w) && speed[i] < 270) { const before = speed.slice(Math.max(0, i - 25), i); if (before.length && Math.max(...before) - speed[i] >= 20 && (!idx.length || i - idx[idx.length - 1] > gap)) idx.push(i); } } return idx; };
+  function apexQuestions(seed) {
+    const r = rng(seed), D = S.DUELS || {}, qs = [];
+    const rounds = shuffle(Object.keys(D).filter((k) => D[k].track && D[k].drivers && D[k].drivers.length > 10), r);
+    for (const k of rounds) {
+      const v = D[k], pole = v.drivers[0], idx = cornerIdx(pole.speed);
+      if (idx.length !== v.corners.length || !idx.length) continue;
+      const j = Math.floor(r() * idx.length), c = v.corners[j], i = idx[j];
+      const best = v.drivers.map((d) => [d.driver, d.corners[c]]).filter((x) => x[1] != null).sort((a, b) => b[1] - a[1])[0];
+      if (!best) continue;
+      qs.push({ round: v.round, name: v.name, n: j + 1, of: idx.length, i, track: v.track, step: v.step, length: v.length,
+        entry: Math.round(Math.max(...pole.speed.slice(Math.max(0, i - 25), i))), at: i * v.step, answer: Math.round(best[1]), who: best[0], poleId: pole.driver, poleV: Math.round(pole.corners[c]) });
+      if (qs.length === 5) break;
+    }
+    return qs;
+  }
+  function cornerMap(q) {
+    const T = q.track, pts = T.map((p) => p.join(",")).join(" "), i = q.i, a = Math.max(0, i - 7), b = Math.min(T.length - 1, i + 7);
+    const xs = T.map((p) => p[0]), ys = T.map((p) => p[1]), pad = 60;
+    const vb = `${Math.min(...xs) - pad} ${Math.min(...ys) - pad} ${Math.max(...xs) - Math.min(...xs) + 2 * pad} ${Math.max(...ys) - Math.min(...ys) + 2 * pad}`;
+    const seg = T.slice(a, b + 1).map((p) => p.join(",")).join(" "), [cx, cy] = T[i], s0 = T[0], s1 = T[Math.min(6, T.length - 1)];
+    const ang = Math.atan2(s1[1] - s0[1], s1[0] - s0[0]) * 180 / Math.PI;
+    return `<svg class="cs-map" viewBox="${vb}" role="img" aria-label="Track map with the corner marked">
+      <polyline points="${pts}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+      <polyline points="${pts}" fill="none" stroke="#2A2D33" stroke-width="12" stroke-linejoin="round"/>
+      <polyline points="${seg}" fill="none" stroke="#E10600" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+      <g transform="translate(${s0[0]} ${s0[1]}) rotate(${ang})"><rect x="-6" y="-26" width="12" height="52" fill="#fff"/><path d="M22 0 L4 -14 L4 14 Z" fill="#fff"/></g>
+      <circle cx="${cx}" cy="${cy}" r="34" fill="none" stroke="#F5B700" stroke-width="8" class="cs-pulse"/><circle cx="${cx}" cy="${cy}" r="13" fill="#F5B700"/>
+    </svg>`;
+  }
+  function runApex(stage, seed, ch, mode) {
+    const qs = apexQuestions(seed);
+    let k = 0, total = 0, guess = 150, close = 0;
+    const show = () => {
+      const q = qs[k], c = raceByRound[q.round] || { flag: "", name: q.name };
+      stage.innerHTML = `<a class="pl-back" href="#/play">‹ Play</a><div class="cs">
+        <div class="pl-prog"><span class="led">CORNER ${k + 1}/${qs.length}</span><span class="led">${total} PTS</span></div>
+        <div class="cs-head"><b>${c.flag} ${esc(raceShort(q.round))}</b><span>${esc(c.name || q.name)} · corner ${q.n} of ${q.of} braking zones · ${(q.at / 1000).toFixed(2)} km into the ${(q.length / 1000).toFixed(2)} km lap</span></div>
+        <div class="cs-mapwrap">${cornerMap(q)}<span class="cs-key"><i class="cs-k1"></i>the corner <i class="cs-k2"></i>start line, arrow = direction</span></div>
+        <div class="cs-clue"><span class="kicker">CLUE</span><b class="led">${q.entry} km/h</b><span>arriving speed on the pole lap, before braking</span></div>
+        <div class="cs-guess"><span class="kicker">YOUR GUESS · fastest apex speed in qualifying</span><b class="led" data-cs-val>${guess} km/h</b>
+          <input type="range" min="50" max="320" step="1" value="${guess}" data-cs-range aria-label="Your guess in km/h">
+          <button class="btn" type="button" data-cs-lock>Lock in</button></div></div>`;
+      const rg = stage.querySelector("[data-cs-range]"), val = stage.querySelector("[data-cs-val]");
+      rg.addEventListener("input", () => { guess = +rg.value; val.textContent = `${guess} km/h`; });
+      stage.querySelector("[data-cs-lock]").addEventListener("click", reveal);
+    };
+    const reveal = () => {
+      const q = qs[k], d = Math.abs(guess - q.answer), pts = Math.round(Math.max(0, 100 - Math.max(0, d - 2) * 100 / 28));
+      total += pts; if (d <= 5) close++;
+      buzz(pts >= 70 ? 25 : [40, 30, 40]);
+      stage.querySelector(".cs-guess").innerHTML = `<div class="cs-res"><div><span class="kicker">ACTUAL</span><b class="led">${q.answer} km/h</b><span>${esc(lastName(q.who))}</span></div>
+        <div><span class="kicker">YOU</span><b class="led">${guess} km/h</b><span>${d === 0 ? "spot on" : (guess > q.answer ? "+" : "−") + d + " km/h"}</span></div>
+        <div><span class="kicker">POINTS</span><b class="led">+${pts}</b><span>pole: ${esc(lastName(q.poleId))} ${q.poleV}</span></div></div>
+        <button class="btn" type="button" data-cs-next>${k + 1 < qs.length ? "Next corner" : "See score"}</button>`;
+      stage.querySelector("[data-cs-next]").addEventListener("click", () => { k++; if (k < qs.length) show(); else done(); });
+    };
+    const done = () => finish(stage, "apex", seed, total, Math.round(total / 10) + (close >= 3 ? 15 : 0), close >= 3 ? ["apex"] : [], ch, mode,
+      `<p class="pl-sub">${close} of ${qs.length} within 5 km/h</p>`);
+    if (!qs.length) { stage.innerHTML = `<a class="pl-back" href="#/play">‹ Play</a><p class="pl-sub">No telemetry loaded yet.</p>`; return; }
     show();
   }
 
