@@ -1,6 +1,6 @@
 /* ONE F1 (formerly Stat Lab) — mobile app shell: hash router + views. */
 (function () {
-  const APP_VERSION = "v88"; // keep in step with VERSION in sw.js
+  const APP_VERSION = "v89"; // keep in step with VERSION in sw.js
   const S = window.SEASON;
   const NEWS = window.NEWS || [];
   const PREVIEWS = window.PREVIEWS || {};
@@ -523,8 +523,7 @@
 
     return `<div class="season">
       ${storiesRow()}
-      ${upNext()}
-      <div id="home-last">${latestSession()}</div>
+      <div id="home-last">${upNext()}${latestSession()}</div>
 
       ${latestUpdates()}
 
@@ -1400,7 +1399,7 @@
 
   /* ---------- Play: games, levels, friend challenges (play.js) ---------- */
   const PLAY = window.PLAY_INIT ? window.PLAY_INIT({ S, driver, team, helmet, esc, raceByRound, driverStats }) : null;
-  const WEEKEND = window.WEEKEND_INIT ? window.WEEKEND_INIT({ S, driver, team, helmet, esc, raceByRound, sectionHead }) : null;
+  const WEEKEND = window.WEEKEND_INIT ? window.WEEKEND_INIT({ S, driver, team, helmet, esc, raceByRound, sectionHead, localStart }) : null;
 
   /* ---------- router ---------- */
   const tabs = [...document.querySelectorAll(".tabs a")];

@@ -21,8 +21,9 @@ Never add a workflow that pushes to `main` automatically.
   winners) plus all-time record stories, played in the home story viewer. Data: archive.js from `tools/build_archive.py` (Jolpica).
 - `app.js`: everything else (routes `#/`, `#/weekend`, `#/play`, `#/season`, `#/news/ID` (articles, no tab), `#/race/N`, `#/driver/ID`, `#/welcome`, …).
   - `helmet(id, opts)` draws every driver image. It shows a cartoon portrait when `portraits.js` lists one, else the helmet (`helmetSVG`).
-  - Home (v88): stories row, Up next (`upNext`), this weekend's sessions (`#home-last`: `latestSession` card first, replaced by
-    `WEEKEND.homeWeekend` = one chip per session, data inline, opens on the latest), Latest updates, following, standings.
+  - Home (v89): stories row, then ONE weekend card (`#home-last`: `upNext` + `latestSession` as the offline placeholder, replaced by
+    `WEEKEND.homeWeekend` = up next + countdown, one chip per session, the chosen session's data, lights out + calendar),
+    Latest updates, following, standings.
   - Race preview: weekend schedule (`weekendSchedule`). Race analysis: `raceInsights`. Season tab (v87, simplified): filter Season / R1…Rn (`#/season`, `#/season/r/N`); five sections (Race pace · Quali pace ·
     Tyres · Results · Development), each = one chart (`hbars`/`lineChart`) under a headline that states the takeaway
     (`viewSeasonSimple`, `viewSeasonRound`). Keep it simple: no deep tables. lab.js still feeds quali pace and development.

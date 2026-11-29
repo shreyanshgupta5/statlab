@@ -4,7 +4,7 @@
 // Finished sessions are cached in localStorage; practice.js (built by tools/build_practice.py) is the offline fallback.
 // One page: key numbers, then race / qualifying as they happen, then every practice session side by side.
 // Routes: #/weekend, and #/weekend/m<meeting_key> for any past weekend (handy for testing).
-window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sectionHead }) {
+window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sectionHead, localStart }) {
   const API = "https://api.openf1.org/v1/";
   const CACHE = "onef1.wk.v1.";   // v84: every finished session is kept, with fetchedAt; used whenever OpenF1 is locked
   const memo = {};
@@ -421,11 +421,31 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
       const s = sessions.find((x) => x.slug === pick) || done[done.length - 1];
       const chips = sessions.map((x) => { const fin = Date.now() > Date.parse(x.end), live = !fin && Date.now() >= Date.parse(x.start);
         return `<button type="button" class="hw-chip ${x === s ? "on" : ""} ${fin ? "done" : live ? "live" : ""}" data-hw="${x.slug}"><b>${esc(SH(x.slug) === "Q" ? "QUALI" : SH(x.slug))}</b><span class="mono">${fin ? (got[x.slug] ? "✓" : "…") : live ? "LIVE" : new Date(x.start).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })}</span></button>`; }).join("");
+      // up next: the next session anywhere on the calendar (this weekend, or the next one once the race is done)
+      const now = Date.now(), nr = S.CALENDAR.find((c) => (c.sessions || []).some((x) => Date.parse(x.end) > now));
+      const nx = nr ? nr.sessions.find((x) => Date.parse(x.end) > now) : null, live = nx && Date.parse(nx.start) <= now;
+      const LONG = { "Practice 1": "First practice", "Practice 2": "Second practice", "Practice 3": "Final practice", "Sprint Qualifying": "Sprint qualifying", Sprint: "Sprint", Qualifying: "Qualifying", Race: "Race" };
+      const upnext = nx ? `<a class="hw-next" href="#/race/${nr.round}"><span class="kicker">${live ? "On track now" : "Up next"}${nr.round !== race.round ? ` · ${nr.flag} ${esc(nr.name)}` : ""}</span>
+          <b>${esc(LONG[nx.name] || nx.name)}</b><span class="mono hw-count" data-start="${esc(nx.start)}"></span>
+          <span class="mono dim">${live ? "results below a few minutes after the flag" : new Date(nx.start).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" }) + " your time"}</span></a>` : "";
       el.innerHTML = `<section class="latest hw">
-        <span class="ls-head"><span class="ls-latest">${race.flag} ${esc(race.name)} · this weekend</span>
-          <span class="kicker"><b class="pill">${esc(SHORT[s.slug])}</b> · Round ${race.round} · ${new Date(s.start).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</span></span>
-        <div class="hw-chips">${chips}</div>${locked ? `<p class="wk-lock">Live timing is locked during sessions; showing data saved on this phone.</p>` : ""}${panel(s, got[s.slug])}</section>`;
+        <span class="ls-head"><span class="ls-latest">${race.flag} ${esc(race.name)} · Round ${race.round}</span></span>
+        ${upnext}
+        <div class="hw-chips">${chips}</div>
+        <span class="kicker hw-sel"><b class="pill">${esc(SHORT[s.slug])}</b> · ${new Date(s.start).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</span>
+        ${locked ? `<p class="wk-lock">Live timing is locked during sessions; showing data saved on this phone.</p>` : ""}${panel(s, got[s.slug])}
+        <div class="hw-foot"><span class="mono dim">Lights out ${esc(localStart ? localStart(race) : "")} your time</span>
+          <button class="cal" type="button" data-ics="${race.round}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>Add to calendar</button></div></section>`;
+      tick();
     };
+    const tick = () => {
+      const c = el.querySelector(".hw-count"); if (!c) return;
+      const ms = Date.parse(c.dataset.start) - Date.now();
+      if (ms <= 0) { c.textContent = "Live now"; return; }
+      const d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 36e5), m = Math.floor((ms % 36e5) / 6e4);
+      c.textContent = `${d ? d + "d " : ""}${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m`;
+    };
+    const timer = setInterval(() => { if (!document.body.contains(el)) { clearInterval(timer); return; } tick(); }, 30e3);
     el.addEventListener("click", (e) => {
       const b = e.target.closest("[data-hw]"); if (b) { pick = b.dataset.hw; all = false; draw(); return; }
       if (e.target.closest("[data-hw-all]")) { all = !all; draw(); }
