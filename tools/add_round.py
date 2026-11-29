@@ -69,6 +69,8 @@ def main():
                  'grid': int(row['grid'] or 0), 'dnf': not finished}
         if finished and row.get('gap') not in (None, ''):
             entry['gap'] = float(row['gap'])
+        if finished and row.get('gap_text'):
+            entry['gapText'] = row['gap_text']     # lapped cars: '+1 LAP'
         if row.get('best_lap'):
             entry['best'] = row['best_lap']
         if not finished:
