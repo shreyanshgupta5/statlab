@@ -1434,3 +1434,14 @@ html.story-open, html.story-open body { overflow: hidden; }
 .pl-spin-n.hi { background: var(--red); box-shadow: 0 0 10px var(--red); } .pl-spin-n.lo { background: var(--amber); box-shadow: 0 0 10px var(--amber); } .pl-spin-n.ok { background: var(--up); box-shadow: 0 0 10px var(--up); }
 .pl-spin-l { display: flex; justify-content: space-between; margin-top: 4px; font: 600 10px var(--mono); text-transform: uppercase; color: var(--muted); }
 .pl-pad { -webkit-touch-callout: none; touch-action: none; }
+
+/* v108: More → Great races */
+.mo-nav { overflow-x: auto; scrollbar-width: none; }
+.gr-dec { margin-top: 18px; }
+.gr-h { font: italic 900 30px/1 var(--display); text-transform: uppercase; margin: 0 0 6px; color: var(--fg); }
+.gr-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gr-list button { display: grid; grid-template-columns: 52px minmax(0, 1fr) 16px; gap: 10px; align-items: center; width: 100%; padding: 10px 12px; border: 0; border-left: 3px solid var(--tc); border-radius: 12px; background: var(--card); color: var(--fg); text-align: left; }
+.gr-y { font-size: 18px; font-weight: 700; }
+.gr-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .gr-t b { font: italic 800 15px var(--display); text-transform: uppercase; }
+.gr-t small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gr-go { color: var(--muted); font-size: 20px; }

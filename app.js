@@ -1,6 +1,6 @@
 /* ONE F1 (formerly Stat Lab) — mobile app shell: hash router + views. */
 (function () {
-  const APP_VERSION = "v107"; // keep in step with VERSION in sw.js
+  const APP_VERSION = "v108"; // keep in step with VERSION in sw.js
   const S = window.SEASON;
   const NEWS = window.NEWS || [];
   const PREVIEWS = window.PREVIEWS || {};
@@ -1422,7 +1422,7 @@
   const appIdOf = (eid) => { const x = AT().drivers[eid]; if (!x) return null; const last = norm(x.n.split(" ").slice(-1)[0]), first = norm(x.n.split(" ")[0]);
     const d = S.DRIVERS.find((d2) => norm(d2.last) === last && norm(d2.first) === first); return d ? d.id : null; };
   const pctOf = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
-  const moreTabs = (cur) => `<nav class="sn-nav mo-nav">${[["seasons", "Seasons"], ["drivers", "Drivers"], ["teams", "Teams"], ["legends", "Legends"], ["compare", "Compare"]]
+  const moreTabs = (cur) => `<nav class="sn-nav mo-nav">${[["seasons", "Seasons"], ["races", "Great races"], ["drivers", "Drivers"], ["teams", "Teams"], ["legends", "Legends"], ["compare", "Compare"]]
     .map(([k, t]) => `<a class="${cur === k ? "on" : ""}" href="#/more/${k}">${t}</a>`).join("")}</nav>`;
   const faceAT = (eid, size) => { const a = appIdOf(eid), x = AT().drivers[eid];
     if (a) return helmet(a, { size, look: 3 });
@@ -1482,6 +1482,31 @@
           { kicker: "Best season", title: `${peak[0]}: ${peak[1][1]} wins`, stat: pctOf(x.wins, x.starts) + "%", statLabel: "of all his starts were wins", text: `Raced for ${x.teams.join(", ")}.`, link: `#/more/drivers/${id}`, linkText: "Full career" },
         ] }; });
   }
+  /* v108: Great races: three per decade, each a four-slide story (greatraces.js, tools/build_great_races.py) */
+  function raceStories() {
+    return (window.GREAT_RACES || []).map((g) => {
+      const col = histCol(g.winner.team), p2 = g.podium[1], m = p2 && /^\+\d/.test(p2.gap) ? p2.gap : "";
+      return { id: `great-${g.year}-${g.round}`, at: 0, when: String(g.year), y: g.year, label: g.title, cover: { text: String(g.year), hook: g.hook, bg: col }, color: col, g,
+        slides: [
+          { kicker: `${g.year} · ${g.race} · ${g.circuit}`, title: g.title, text: g.setup },
+          { kicker: "What happened", title: g.winner.grid > 1 ? `${g.winner.name} won from P${g.winner.grid}` : `${g.winner.name} won from pole`, text: g.what },
+          { kicker: "Why it was special", title: `${g.race.replace(" Grand Prix", " GP")} ${g.year}`, text: g.why, stat: m ? m.replace("+", "") + "s" : String(g.laps), statLabel: m ? `${g.winner.name.split(" ").slice(-1)[0]}'s winning margin` : "laps" },
+          { kicker: `${g.race} ${g.year} · result`, title: "The podium", rows: g.podium.map((x) => [x.pos, x.code, x.gap, x.name.split(" ").slice(-1)[0], histCol(x.team)]) },
+        ] };
+    });
+  }
+  function moreRaces() {
+    const R = raceStories();
+    if (!R.length) return `<p class="note">The great races are still loading.</p>`;
+    STORY_LIST = R;
+    const dec = {}; R.forEach((st, i) => { const d = Math.floor(st.y / 10) * 10; (dec[d] = dec[d] || []).push([st, i]); });
+    return `${sectionHead(`${R.length} races · ${Object.keys(dec).length} decades`, "Great races", `<p class="note">The best Grands Prix of every decade. Tap one to see why it was special.</p>`)}
+      ${Object.keys(dec).sort((a, b) => b - a).map((d) => `<section class="gr-dec"><h3 class="gr-h">${d}s</h3>
+        <div class="story-row">${dec[d].map(([st, i]) => `<button class="story-c" type="button" data-story="${i}" style="--sc:${st.color}" aria-label="${esc(st.label)} story"><span class="ring"><span class="disc">${storyCover(st, 64)}</span></span><span class="lbl">${esc(st.label)}</span></button>`).join("")}</div>
+        <ul class="gr-list">${dec[d].map(([st, i]) => { const g = st.g; return `<li><button type="button" data-story="${i}" style="--tc:${st.color}"><span class="gr-y num">${g.year}</span>
+          <span class="gr-t"><b>${esc(g.title)}</b><small>${esc(g.race)} · ${esc(g.winner.name)}${g.winner.grid > 1 ? ` from P${g.winner.grid}` : ""}</small></span><span class="gr-go">›</span></button></li>`; }).join("")}</ul></section>`).join("")}
+      <p class="foot">Results: Jolpica (Ergast). Stories written for ONE F1 · unofficial fan project.</p>`;
+  }
   function moreLegends() {
     const L = legendStories();
     STORY_LIST = L;
@@ -1513,6 +1538,7 @@
     else if (cur === "drivers") body = id ? moreDriver(id) : moreDrivers();
     else if (cur === "teams") body = id ? moreTeam(id) : moreTeams();
     else if (cur === "legends") body = moreLegends();
+    else if (cur === "races") body = moreRaces();
     else if (cur === "compare") body = moreCompare(id, id2);
     else body = viewArchive().replace(/^\s*<div class="page-title reveal">[\s\S]*?<\/div>/, "");
     return `<div class="page-title reveal"><span class="kicker">F1 since 1950</span><h1>More</h1></div>${moreTabs(cur)}<div class="mo-body">${body}</div>`;
