@@ -10,6 +10,25 @@
 // Top-story themes: the next Grand Prix, driver contracts, rule announcements, midweek fallout from the last race.
 window.STORIES = [
   {
+    id: "abu-dhabi-preview-2026", date: "2026-12-02T10:00:00Z", round: 23, news: ["abu-dhabi-finale-title-settled"], label: "Abu Dhabi: the last fights", cover: { text: "🇦🇪", hook: "FINAL" }, color: "#C8102E",
+    slides: [
+      { kicker: "Season finale · Yas Marina · 4–6 Dec", title: "One race left", countdown: "2026-12-06T13:00:00Z", text: "Antonelli is already champion. But three fights are still open on Sunday." },
+      { kicker: "Fight 1 · third in the drivers' standings", title: "Russell, Hamilton, Norris", rows: [[3, "RUS", "282"], [4, "HAM", "275"], [5, "NOR", "274"]], text: "Eight points cover three drivers. If Russell finishes second he keeps third, whoever wins." },
+      { kicker: "Fight 2 · third in the constructors'", title: "McLaren and Red Bull: level", rows: [[3, "MCL", "456", "McLaren", "#FF8A1F"], [3, "RBR", "456", "Red Bull", "#3B6FD8"]], text: "Exactly the same points with one race to go. Whoever scores more on Sunday takes third. Mercedes (709) and Ferrari (531) are first and second." },
+      { kicker: "Fight 3 · records", title: "Antonelli wants win 11", helmet: "ANT", stat: "10", statLabel: "wins so far in 2026", text: "No one else has more than four (Verstappen). His last one was Qatar, by 31 seconds." },
+      { kicker: "The track", title: "Max's best track", helmet: "VER", stat: "5/6", statLabel: "Abu Dhabi wins for Verstappen in the last six years", text: "Pirelli brings its three softest tyres: C3, C4 and C5." },
+    ],
+  },
+  {
+    id: "qatar-debris-russell", date: "2026-11-30T12:00:00Z", news: ["antonelli-wins-in-qatar-as-debris"], label: "How debris cost Russell", cover: { helmet: "RUS", hook: "+31s" }, color: "#27E0C2",
+    slides: [
+      { kicker: "Qatar GP · result", title: "A Mercedes 1-2, but not the one planned", rows: [[1, "ANT", "Winner"], [2, "RUS", "+31.476"], [3, "PIA", "+33.017"]], text: "Russell started on pole and led for more than half the race." },
+      { kicker: "What went wrong", title: "Debris in the front of the car", helmet: "RUS", stat: "~10s", statLabel: "extra time Russell lost at his second stop (from the lap times)", text: "Debris got stuck in the front of his car. At his second stop on lap 34 the crew couldn't clear all of it, so the stop ran long. Antonelli pitted a lap later and came out in front." },
+      { kicker: "The radio", title: "He offered to give it back", helmet: "ANT", text: "Near the end Antonelli offered to give the win back. Mercedes said no: they were happy with the order, as Russell was too far behind." },
+      { kicker: "But the pace was real", title: "A second a lap faster", helmet: "ANT", stat: "1:25.407", statLabel: "fastest lap, 0.7s quicker than anyone else", text: "In the final stint Antonelli lapped about 0.9s faster than Norris, Piastri and Verstappen. The time came in the fast corners, not on the straights.", link: "#/season/r/22", linkText: "Qatar in the Season tab" },
+    ],
+  },
+  {
     id: "lambiase-misses-qatar", date: "2026-11-27T12:00:00Z", label: "Max without Lambiase", cover: { helmet: "VER", hook: "HART" }, color: "#3B6FD8",
     news: ["lambiase-misses-qatar"],
     slides: [
