@@ -4,3 +4,4 @@ __pycache__/
 site/
 statlab-upload.zip
 tools/.alltime_cache.json
+tools/.great_cache.json

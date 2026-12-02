@@ -1,6 +1,6 @@
 /* ONE F1 (formerly Stat Lab) — mobile app shell: hash router + views. */
 (function () {
-  const APP_VERSION = "v108"; // keep in step with VERSION in sw.js
+  const APP_VERSION = "v109"; // keep in step with VERSION in sw.js
   const S = window.SEASON;
   const NEWS = window.NEWS || [];
   const PREVIEWS = window.PREVIEWS || {};
@@ -410,6 +410,7 @@
         ${sl.stat ? `<div class="sv-stat num">${esc(sl.stat)}</div>${sl.statLabel ? `<p class="sv-sl">${esc(sl.statLabel)}</p>` : ""}` : ""}
         ${sl.countdown ? `<div class="sv-stat num countdown" data-start="${esc(sl.countdown)}"></div>` : ""}
         ${sl.chart && sl.chart.type === "gap" ? `<figure class="sv-chart">${gapChart(sl.chart.race, { w: 300, h: 120, max: 1.5, line: true, mark: sl.chart.mark })}<figcaption class="mono"><span>Lap 1</span><span>${esc(sl.chart.caption || "P1–P2 gap · dashes = 1s · grey = over 1s")}</span><span>Lap ${((S.RACE_DETAIL || {})[sl.chart.race] || {}).laps || ""}</span></figcaption></figure>` : ""}
+        ${sl.html || ""}
         ${sl.rows ? `<ol class="sv-rows">${sl.rows.map(row).join("")}</ol>` : ""}
         ${sl.text ? `<p class="sv-text">${esc(sl.text)}</p>` : ""}
         ${sl.link ? `<a class="sv-link" href="${esc(sl.link)}">${esc(sl.linkText || "Open")} →</a>` : ""}
@@ -421,7 +422,7 @@
   function tickStory() {
     if (!SV) return;
     const bar = SV.el.querySelectorAll(".sv-bars i")[SV.k];
-    const p = SV.paused ? (SV.pauseAt - SV.t0) / SLIDE_MS : (performance.now() - SV.t0) / SLIDE_MS;
+    const MS = (STORY_LIST[SV.si].slides[SV.k] || {}).ms || SLIDE_MS, p = SV.paused ? (SV.pauseAt - SV.t0) / MS : (performance.now() - SV.t0) / MS;
     if (bar) bar.firstChild.style.transform = `scaleX(${Math.min(1, p)})`;
     if (!SV.paused && p >= 1) stepStory(1);
     if (SV) SV.raf = requestAnimationFrame(tickStory);
@@ -1246,7 +1247,7 @@
 
 
   /* ---------- v80: Archive tab: every past season as a story (archive.js, tools/build_archive.py) ---------- */
-  const TEAM_HIST = { Ferrari: "#E8102E", McLaren: "#FF8A1F", Williams: "#4FA3FF", Mercedes: "#27E0C2", "Red Bull": "#3B6FD8", "Team Lotus": "#C9A227", Lotus: "#C9A227",
+  const TEAM_HIST = { Jordan: "#F2C200", Toleman: "#3E7BD6", "Toro Rosso": "#2A4BB0", AlphaTauri: "#4A6A8A", Alpine: "#2F8FD8", "Alpine F1 Team": "#2F8FD8", BAR: "#D9D9D9", Honda: "#E8E8E8", Toyota: "#CC1F2F", BMW: "#9DB5D3", Sauber: "#9DB5D3", Force: "#F59E2E", Haas: "#B6BAC0", "Haas F1 Team": "#B6BAC0", Ligier: "#2F6FD8", Eagle: "#2F4FA8", March: "#E05A3A", Arrows: "#E8A33A", "Aston Martin": "#1E9E6E", "RB F1 Team": "#4A6EE0", Gordini: "#3C6DB5", "Talbot-Lago": "#3C6DB5", Ferrari: "#E8102E", McLaren: "#FF8A1F", Williams: "#4FA3FF", Mercedes: "#27E0C2", "Red Bull": "#3B6FD8", "Team Lotus": "#C9A227", Lotus: "#C9A227",
     Brabham: "#2E8B57", "Brabham-Repco": "#2E8B57", Renault: "#F5C400", Benetton: "#5BC236", Tyrrell: "#2F6BD8", Cooper: "#3C7A55", "Cooper-Climax": "#3C7A55", BRM: "#5A8F3A",
     Matra: "#2F7BE0", "Matra-Ford": "#2F7BE0", "Alfa Romeo": "#B22222", Maserati: "#C1272D", Vanwall: "#1F6E43", Brawn: "#C9D23A", "Lotus-Climax": "#C9A227", "Lotus-Ford": "#C9A227" };
   const histCol = (team) => TEAM_HIST[team] || TEAM_HIST[String(team).split(/[- ]/)[0]] || "#8D939B";
@@ -1482,17 +1483,63 @@
           { kicker: "Best season", title: `${peak[0]}: ${peak[1][1]} wins`, stat: pctOf(x.wins, x.starts) + "%", statLabel: "of all his starts were wins", text: `Raced for ${x.teams.join(", ")}.`, link: `#/more/drivers/${id}`, linkText: "Full career" },
         ] }; });
   }
-  /* v108: Great races: three per decade, each a four-slide story (greatraces.js, tools/build_great_races.py) */
+  /* v109: Great races: five per decade, each a rich story (greatraces.js, tools/build_great_races.py):
+     intro with fact chips · the points going in (title deciders) · timeline of key moments · lap chart (1996+, Jolpica laps)
+     or grid-to-flag chart · the controversy · why it mattered · top six with places gained. */
+  const lastOfName = (n) => String(n).split(" ").slice(-1)[0];
+  function grLapChart(g) {
+    const L = g.lapchart, codes = Object.keys(L).filter((c) => L[c].length), byCode = Object.fromEntries(g.results.map((r) => [r.code, r]));
+    if (!codes.length) return "";
+    const N = g.laps || Math.max(...codes.map((c) => L[c].length)), series = codes.map((c) => [byCode[c].grid || L[c][0], ...L[c]]);
+    const maxP = Math.min(22, Math.max(6, ...series.flat())), W = 320, H = 220, l = 24, r = 40, t = 8, b = 20;
+    const x = (i) => l + (i / N) * (W - l - r), y = (p) => t + ((p - 1) / (maxP - 1)) * (H - t - b);
+    // label positions: start at each line's end, then push apart to at least 11px
+    const lab = codes.map((c, k) => ({ k, y: y(series[k][series[k].length - 1]) })).sort((p, q) => p.y - q.y);
+    lab.forEach((o, i) => { if (i && o.y - lab[i - 1].y < 11) o.y = lab[i - 1].y + 11; });
+    const labY = Object.fromEntries(lab.map((o) => [o.k, o.y]));
+    const seen = {}, lines = codes.map((c, k) => { const col = histCol(byCode[c].team), dash = seen[col] ? ' stroke-dasharray="5 3"' : ""; seen[col] = 1;
+      const s = series[k], d = s.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(""), end = s.length - 1;
+      return `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"${dash}/><circle cx="${x(end).toFixed(1)}" cy="${y(s[end]).toFixed(1)}" r="3" fill="${col}"/>
+        <text x="${(x(end) + 5).toFixed(1)}" y="${(labY[k] + 3.5).toFixed(1)}" fill="${col}" class="gr-cl">${esc(c)}${byCode[c].pos && s.length - 1 >= N ? "" : " ✕"}</text>`; }).join("");
+    const ticksY = [1, 5, 10, 15, 20].filter((p) => p <= maxP).map((p) => `<line x1="${l}" x2="${W - r}" y1="${y(p)}" y2="${y(p)}" class="gr-gl"/><text x="${l - 5}" y="${y(p) + 3}" text-anchor="end" class="gr-ax">P${p}</text>`).join("");
+    const ticksX = [0, Math.round(N / 2), N].map((i) => `<text x="${x(i)}" y="${H - 5}" text-anchor="middle" class="gr-ax">${i ? "L" + i : "Grid"}</text>`).join("");
+    return `<figure class="gr-fig"><svg viewBox="0 0 ${W} ${H}">${ticksY}${ticksX}${lines}</svg><figcaption>Position every lap · ✕ = retired</figcaption></figure>`;
+  }
+  function grSlope(g) {
+    const rows = g.results.filter((r) => r.pos <= 6 && /^\d+$/.test(r.txt) && r.grid > 0);
+    if (rows.length < 3) return "";
+    const maxP = Math.max(6, ...rows.map((r) => r.grid)), W = 320, H = 210, a = 70, bx = 250, t = 24, b = 10, y = (p) => t + ((p - 1) / (maxP - 1)) * (H - t - b);
+    const spread = (key) => { const o = rows.map((r) => ({ r, y: y(r[key]) })).sort((p, q) => p.y - q.y); o.forEach((v, i) => { if (i && v.y - o[i - 1].y < 11) v.y = o[i - 1].y + 11; }); return new Map(o.map((v) => [v.r, v.y])); };
+    const LG = spread("grid"), LF = spread("pos");
+    const lines = rows.map((r) => { const col = histCol(r.team), up = r.grid - r.pos;
+      return `<line x1="${a}" y1="${y(r.grid)}" x2="${bx}" y2="${y(r.pos)}" stroke="${col}" stroke-width="2.6"/><circle cx="${a}" cy="${y(r.grid)}" r="3.5" fill="${col}"/><circle cx="${bx}" cy="${y(r.pos)}" r="3.5" fill="${col}"/>
+        <text x="${a - 8}" y="${LG.get(r) + 3.5}" text-anchor="end" class="gr-cl" fill="${col}">P${r.grid} ${esc(r.code)}</text><text x="${bx + 8}" y="${LF.get(r) + 3.5}" class="gr-cl" fill="${col}">P${r.pos}${up > 0 ? ` ▲${up}` : ""}</text>`; }).join("");
+    return `<figure class="gr-fig"><svg viewBox="0 0 ${W} ${H}"><text x="${a}" y="10" text-anchor="middle" class="gr-ax">GRID</text><text x="${bx}" y="10" text-anchor="middle" class="gr-ax">FLAG</text>${lines}</svg><figcaption>Top six: where they started, where they finished</figcaption></figure>`;
+  }
+  const grChips = (g) => `<div class="gr-chips"><span>📍 ${esc(g.place)}</span><span>📅 ${esc(fmtDate(g.date, { day: "numeric", month: "short", year: "numeric" }))}</span><span>🔁 ${g.laps} laps</span>${g.wx ? `<span>${g.wx} ${({ "🌧": "Wet", "🌦": "Mixed weather", "☀️": "Dry" })[g.wx] || ""}</span>` : ""}<span>🏁 ${esc(lastOfName(g.results[0].name))} from ${g.results[0].grid === 1 ? "pole" : "P" + g.results[0].grid}</span></div>`;
+  const grTimeline = (g) => `<ol class="gr-tl">${g.moments.map(([w, ic, txt]) => `<li><span class="gr-ic">${ic}</span><div><b>${esc(w)}</b><p>${esc(txt)}</p></div></li>`).join("")}</ol>`;
+  function grStake(g) {
+    const s = g.stake, mx = Math.max(...s.map((x) => x.pts)) || 1;
+    return `<div class="gr-stake">${s.map((x) => `<div><b>${esc(x.name)}</b><span class="gr-sb"><i style="width:${(x.pts / mx) * 100}%;background:${histCol(x.team)}"></i></span><em class="num">${fmtPts(x.pts)}</em></div>`).join("")}</div>`;
+  }
+  function grTop6(g) {
+    const rows = g.results.slice(0, 6);
+    return `<ol class="gr-top">${rows.map((r) => { const up = /^\d+$/.test(r.txt) && r.grid ? r.grid - r.pos : 0;
+      return `<li style="--tc:${histCol(r.team)}"><span class="num">${r.pos}</span><b>${esc(lastOfName(r.name))}<small>${esc(r.team)}</small></b><em class="num">${esc(r.gap)}</em><i class="num ${up > 0 ? "up" : up < 0 ? "dn" : ""}">${r.grid ? `P${r.grid}` : "PL"}${up ? (up > 0 ? " ▲" + up : " ▼" + -up) : ""}</i></li>`; }).join("")}</ol>`;
+  }
   function raceStories() {
     return (window.GREAT_RACES || []).map((g) => {
-      const col = histCol(g.winner.team), p2 = g.podium[1], m = p2 && /^\+\d/.test(p2.gap) ? p2.gap : "";
-      return { id: `great-${g.year}-${g.round}`, at: 0, when: String(g.year), y: g.year, label: g.title, cover: { text: String(g.year), hook: g.hook, bg: col }, color: col, g,
-        slides: [
-          { kicker: `${g.year} · ${g.race} · ${g.circuit}`, title: g.title, text: g.setup },
-          { kicker: "What happened", title: g.winner.grid > 1 ? `${g.winner.name} won from P${g.winner.grid}` : `${g.winner.name} won from pole`, text: g.what },
-          { kicker: "Why it was special", title: `${g.race.replace(" Grand Prix", " GP")} ${g.year}`, text: g.why, stat: m ? m.replace("+", "") + "s" : String(g.laps), statLabel: m ? `${g.winner.name.split(" ").slice(-1)[0]}'s winning margin` : "laps" },
-          { kicker: `${g.race} ${g.year} · result`, title: "The podium", rows: g.podium.map((x) => [x.pos, x.code, x.gap, x.name.split(" ").slice(-1)[0], histCol(x.team)]) },
-        ] };
+      const W = g.results[0], col = histCol(W.team), p2 = g.results[1], m = p2 && /^\+\d/.test(p2.gap) ? p2.gap.replace("+", "") : "";
+      const sl = [{ kicker: `${g.year} · ${g.race} · ${g.circuit}`, title: g.title, html: grChips(g), text: g.setup, ms: 8000 }];
+      if (g.stake && g.stake.length > 1) { const d = g.stake[0].pts - g.stake[1].pts;
+        sl.push({ kicker: "Going in · the championship", title: d ? `${g.stake[0].name} led by ${fmtPts(d)}` : `${g.stake[0].name} and ${g.stake[1].name}: level`, html: grStake(g), text: "Points before the race.", ms: 7000 }); }
+      sl.push({ kicker: "How it unfolded", title: "Key moments", html: grTimeline(g), ms: 6000 + g.moments.length * 2200 });
+      const chart = g.lapchart && Object.keys(g.lapchart).length ? grLapChart(g) : grSlope(g);
+      sl.push({ kicker: g.lapchart ? "Lap by lap" : "Grid to flag", title: "What happened", html: chart, text: g.what, ms: 11000 });
+      if (g.contro) sl.push({ kicker: "⚖️ The controversy", title: "Why people still argue", html: `<div class="gr-contro">${esc(g.contro)}</div>`, ms: 11000 });
+      sl.push({ kicker: "Why it was special", title: `${g.race.replace(" Grand Prix", " GP")} ${g.year}`, stat: m ? m + "s" : String(g.laps), statLabel: m ? `${lastOfName(W.name)}'s winning margin` : "laps", text: g.why, ms: 8000 });
+      sl.push({ kicker: `${g.race} ${g.year} · result`, title: "Top six", html: grTop6(g), ms: 9000 });
+      return { id: `great-${g.year}-${g.round}`, at: 0, when: String(g.year), y: g.year, label: g.title, cover: { text: String(g.year), hook: g.hook, bg: col }, color: col, g, slides: sl };
     });
   }
   function moreRaces() {
@@ -1500,11 +1547,11 @@
     if (!R.length) return `<p class="note">The great races are still loading.</p>`;
     STORY_LIST = R;
     const dec = {}; R.forEach((st, i) => { const d = Math.floor(st.y / 10) * 10; (dec[d] = dec[d] || []).push([st, i]); });
-    return `${sectionHead(`${R.length} races · ${Object.keys(dec).length} decades`, "Great races", `<p class="note">The best Grands Prix of every decade. Tap one to see why it was special.</p>`)}
+    return `${sectionHead(`${R.length} races · ${Object.keys(dec).length} decades`, "Great races", `<p class="note">Five of the best Grands Prix from every decade: the drama, the lap charts and the controversies. Tap one to play its story.</p>`)}
       ${Object.keys(dec).sort((a, b) => b - a).map((d) => `<section class="gr-dec"><h3 class="gr-h">${d}s</h3>
         <div class="story-row">${dec[d].map(([st, i]) => `<button class="story-c" type="button" data-story="${i}" style="--sc:${st.color}" aria-label="${esc(st.label)} story"><span class="ring"><span class="disc">${storyCover(st, 64)}</span></span><span class="lbl">${esc(st.label)}</span></button>`).join("")}</div>
         <ul class="gr-list">${dec[d].map(([st, i]) => { const g = st.g; return `<li><button type="button" data-story="${i}" style="--tc:${st.color}"><span class="gr-y num">${g.year}</span>
-          <span class="gr-t"><b>${esc(g.title)}</b><small>${esc(g.race)} · ${esc(g.winner.name)}${g.winner.grid > 1 ? ` from P${g.winner.grid}` : ""}</small></span><span class="gr-go">›</span></button></li>`; }).join("")}</ul></section>`).join("")}
+          <span class="gr-t"><b>${esc(g.title)}</b><small>${esc(g.race)} · ${esc(g.results[0].name)}${g.results[0].grid > 1 ? ` from P${g.results[0].grid}` : ""}${g.contro ? " · ⚖️" : ""}</small></span><span class="gr-go">›</span></button></li>`; }).join("")}</ul></section>`).join("")}
       <p class="foot">Results: Jolpica (Ergast). Stories written for ONE F1 · unofficial fan project.</p>`;
   }
   function moreLegends() {

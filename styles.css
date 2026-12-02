@@ -1445,3 +1445,31 @@ html.story-open, html.story-open body { overflow: hidden; }
 .gr-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .gr-t b { font: italic 800 15px var(--display); text-transform: uppercase; }
 .gr-t small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gr-go { color: var(--muted); font-size: 20px; }
+
+/* v109: Great races story graphics */
+.gr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.gr-chips span { padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.08); font: 600 12px var(--display); }
+.gr-tl { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; }
+.gr-tl li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; position: relative; padding-bottom: 10px; }
+.gr-tl li::before { content: ""; position: absolute; left: 16px; top: 30px; bottom: 0; width: 2px; background: color-mix(in srgb, var(--sc) 60%, transparent); }
+.gr-tl li:last-child::before { display: none; }
+.gr-ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--sc) 30%, #16171B); border: 2px solid var(--sc); font-size: 16px; }
+.gr-tl b { display: block; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--sc); margin-top: 2px; }
+.gr-tl p { margin: 2px 0 0; font-size: 14.5px; line-height: 1.35; color: var(--fg); }
+.gr-fig { margin: 10px 0 6px; padding: 8px 6px 4px; border-radius: 14px; background: rgba(255,255,255,.04); }
+.gr-fig svg { display: block; width: 100%; height: auto; }
+.gr-fig figcaption { font: 500 10.5px var(--mono); color: var(--muted); text-align: center; padding: 4px 0 2px; }
+.gr-gl { stroke: rgba(255,255,255,.08); stroke-width: 1; } .gr-ax { font: 600 9px var(--mono); fill: rgba(255,255,255,.45); }
+.gr-cl { font: 700 10px var(--num); }
+.gr-stake { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 8px; }
+.gr-stake div { display: grid; grid-template-columns: 92px 1fr 52px; gap: 10px; align-items: center; }
+.gr-stake b { font: italic 800 15px var(--display); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-sb { height: 14px; border-radius: 7px; background: rgba(255,255,255,.07); overflow: hidden; } .gr-sb i { display: block; height: 100%; border-radius: 7px; }
+.gr-stake em { font-style: normal; font-size: 20px; font-weight: 700; text-align: right; }
+.gr-contro { margin-top: 12px; padding: 14px 14px 14px 16px; border-radius: 14px; border-left: 4px solid #FFB000; background: rgba(255,176,0,.08); font-size: 15.5px; line-height: 1.45; }
+.gr-top { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gr-top li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 62px; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.05); border-left: 3px solid var(--tc); }
+.gr-top li > span { font-size: 18px; font-weight: 700; } .gr-top b { display: flex; flex-direction: column; font: italic 800 15px var(--display); text-transform: uppercase; min-width: 0; }
+.gr-top b small { font: 500 11px var(--display); text-transform: none; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gr-top em { font-style: normal; font-size: 13px; color: var(--soft, #B9BDC4); } .gr-top i { font-style: normal; font-size: 11px; text-align: right; color: var(--muted); }
+.gr-top i.up { color: var(--up); } .gr-top i.dn { color: var(--down); }
