@@ -20,11 +20,30 @@ window.STORIES = [
     ],
   },
   {
-    id: "qatar-debris-russell", date: "2026-11-30T12:00:00Z", news: ["antonelli-wins-in-qatar-as-debris"], label: "How debris cost Russell", cover: { helmet: "RUS", hook: "+31s" }, color: "#27E0C2",
+    id: "abu-dhabi-friday-swaps", date: "2026-12-02T16:00:00Z", news: ["verstappen-skips-the-abu-dhabi", "russell-sits-out-abu-dhabi"], label: "Who's out on Friday", cover: { text: "FP1", hook: "SWAPS", bg: "#27E0C2" }, color: "#27E0C2",
+    slides: [
+      { kicker: "Abu Dhabi · first practice, Fri 4 Dec", title: "Vesti in for Russell", helmet: "RUS", text: "Every team must run a rookie in practice. Mercedes picked Russell's car: Frederik Vesti drives it in FP1, his fourth outing of the year." },
+      { kicker: "Red Bull", title: "Iwasa in for Hadjar", helmet: "HAD", text: "Ayumu Iwasa takes Hadjar's car in FP1. Hadjar moves to Pirelli's tyre-testing duties after the race." },
+      { kicker: "The test · Tue 8 Dec", title: "Verstappen skips it", helmet: "VER", text: "The one-day test at Yas Marina is for young drivers and 2027 tyres. Red Bull gives its running to Iwasa and Hadjar instead." },
+      { kicker: "Cadillac", title: "No test for Herta", text: "Cadillac picked Felipe Drugovich for the young-driver run and Zhou Guanyu for the tyre car, leaving Colton Herta out." },
+    ],
+  },
+  {
+    id: "ferrari-pact-qatar", date: "2026-11-30T18:00:00Z", news: ["leclerc-hints-hamilton-broke"], label: "Ferrari's secret pact row", cover: { helmet: "LEC", hook: "0.483" }, color: "#E8102E",
+    slides: [
+      { kicker: "Qatar GP · lap 1", title: "Hamilton passes Leclerc", helmet: "HAM", text: "Before the race the Ferrari drivers had agreed rules for racing each other. Hamilton went past Leclerc on the first lap." },
+      { kicker: "The radio", title: "Was the deal still on?", helmet: "LEC", text: "Leclerc asked the team on the radio. He later hinted Hamilton had broken the deal. Hamilton said his move was fair and there was no problem between them." },
+      { kicker: "Two laps to go", title: "Hold position", rows: [[6, "HAM", "+57.518"], [7, "LEC", "+58.001"]], text: "Ferrari told both to hold position. Hamilton kept sixth by 0.483s. Leclerc said he weaved behind him at the end because he was “bored”." },
+      { kicker: "The boss", title: "Vasseur snaps", stat: "P2", statLabel: "constructors' place Ferrari sealed in Qatar", text: "Team principal Fred Vasseur grew tired of questions about the pact: “You are only focused on this.” He admitted he had been tough on both drivers." },
+    ],
+  },
+  {
+    id: "qatar-debris-russell-v2", date: "2026-11-30T12:00:00Z", news: ["antonelli-wins-in-qatar-as-debris", "wolff-you-d-need-a-chainsaw"], label: "How debris cost Russell", cover: { helmet: "RUS", hook: "+31s" }, color: "#27E0C2",
     slides: [
       { kicker: "Qatar GP · result", title: "A Mercedes 1-2, but not the one planned", rows: [[1, "ANT", "Winner"], [2, "RUS", "+31.476"], [3, "PIA", "+33.017"]], text: "Russell started on pole and led for more than half the race." },
-      { kicker: "What went wrong", title: "Debris in the front of the car", helmet: "RUS", stat: "~10s", statLabel: "extra time Russell lost at his second stop (from the lap times)", text: "Debris got stuck in the front of his car. At his second stop on lap 34 the crew couldn't clear all of it, so the stop ran long. Antonelli pitted a lap later and came out in front." },
-      { kicker: "The radio", title: "He offered to give it back", helmet: "ANT", text: "Near the end Antonelli offered to give the win back. Mercedes said no: they were happy with the order, as Russell was too far behind." },
+      { kicker: "What went wrong", title: "Damage you'd need a chainsaw for", helmet: "RUS", stat: "0.75s", statLabel: "a lap lost to the damage, Wolff says", text: "Debris picked up early in the race got stuck under his car. Toto Wolff called the damage massive. Russell's second stop on lap 34 also ran long, and Antonelli pitted a lap later and came out in front." },
+      { kicker: "Russell's view", title: "Russell was furious", helmet: "RUS", text: "He called it unacceptable, asked why there was no virtual safety car to clear the debris, said he did not want to be handed the win, and called his 2026 season “atrocious”." },
+      { kicker: "The radio", title: "Antonelli offered it back", helmet: "ANT", text: "Near the end Antonelli offered to let Russell through. Mercedes said no: they were happy with the order, as Russell was too far behind." },
       { kicker: "But the pace was real", title: "A second a lap faster", helmet: "ANT", stat: "1:25.407", statLabel: "fastest lap, 0.7s quicker than anyone else", text: "In the final stint Antonelli lapped about 0.9s faster than Norris, Piastri and Verstappen. The time came in the fast corners, not on the straights.", link: "#/season/r/22", linkText: "Qatar in the Season tab" },
     ],
   },
