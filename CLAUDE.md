@@ -47,6 +47,9 @@ Never add a workflow that pushes to `main` automatically.
   flags; quali results + team-mate gaps; race result, strategy, pit stops) and caches finished sessions in localStorage.
   One page (v75): stat tiles, then race / qualifying as they happen, then all practice sessions side by side (no prose).
   `#/weekend/m<meeting_key>` opens any past weekend (handy for testing; Qatar 2025 = m1275). practice.js is the offline fallback.
+  v115: practice and qualifying session pages open with "Where P1 and P2 are fastest" (`whereFastest`): both best laps' car_data speed
+  integrated to distance and re-anchored at the official sector boundaries (raw speed or x/y alignment drifts by ±0.5s), 24 mini-sectors
+  coloured on P1's x/y track map, sector winners, speed trace + running gap; cached per session in localStorage (`where4.` keys).
 - `play.js`: Play tab games: Lights Out (v105: start types picked on the intro, `START_TYPES`, carried in challenge links as the mode:
   Classic; Clutch launch = hold through the lights, release on lights out, then keep a wheelspin needle in the green for 1.6 s,
   score = reaction + launch loss (own personal best, not on the reaction board); Aborted starts = seeded amber abort, any tap = jump),

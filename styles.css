@@ -1496,3 +1496,16 @@ html.story-open, html.story-open body { overflow: hidden; }
 .wp-top b { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wp-top em { font-size: 30px; }
 .wp-rest b { grid-column: 2 / 5; }
+
+/* v115: where P1 and P2 are fastest */
+.wf-legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 8px; font: 700 13px var(--display); }
+.wf-legend span::before { content: ""; display: inline-block; width: 14px; height: 6px; border-radius: 3px; background: var(--tc); margin-right: 6px; vertical-align: middle; }
+.wf-card { margin-top: 8px; padding: 10px; border-radius: 14px; background: var(--card); }
+.wf-map, .wf-tr { display: block; width: 100%; height: auto; }
+.wf-map polyline { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; } .wf-map .wf-base { stroke: rgba(255,255,255,.12); stroke-width: 9; }
+.wf-tr polyline { fill: none; stroke-width: 1.8; stroke-linejoin: round; } .wf-tr .wf-gap { stroke-width: 1.6; }
+.wf-zero { stroke: rgba(255,255,255,.25); stroke-dasharray: 3 3; } .wf-ax { font: 600 8.5px var(--mono); fill: rgba(255,255,255,.5); }
+.wf-sum { margin: 6px 2px 0; font-size: 13px; } .wf-sum b { font-size: 16px; }
+.wf-secs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.wf-sec { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: var(--card); border-top: 3px solid var(--tc); }
+.wf-sec b { font: italic 800 13px var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wf-sec .num { font-size: 15px; font-weight: 700; }

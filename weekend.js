@@ -26,10 +26,10 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
   function get(ep, q) {
     const url = API + ep + "?" + new URLSearchParams(q).toString().replace(/%3E/g, ">").replace(/%3C/g, "<");
     const job = queue.then(async () => {
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 8; i++) {
         const r = await fetch(url);
         await wait(650);
-        if (r.status === 429) { await wait(1500 * (i + 1)); continue; }
+        if (r.status === 429) { await wait(2000 * (i + 1)); continue; }
         if (r.status === 404) return [];
         if (!r.ok) throw new Error(ep + " " + r.status);
         const d = await r.json();
@@ -335,8 +335,10 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
         else if (a.quali) inner = keyTiles([], a, null, M) + qualiBlock(a, M) + practiceBlock([a], M, { label: "Qualifying", noTimes: true });
         else if (a.race) inner = keyTiles([], null, a, M) + raceBlock(a, got[slug === "sprint" ? "sq" : "q"] || null, M) + practiceBlock([a], M, { label: SHORT[slug], timesTitle: "Fastest laps" });
         else inner = keyTiles([a], null, null, M) + practiceBlock([a], M, { label: SHORT[slug] });
-        body.innerHTML = lockNote + inner + `<a class="wk-more reveal" href="#/">← Back to the weekend</a>`;
+        const wf = a && !a.race && (a.quali || (a.rows && a.rows.length > 1));
+        body.innerHTML = lockNote + (wf ? block("wk-where", "Telemetry · best laps", `Where ${esc(nm(M, a.quali ? a.quali[0].id : a.rows[0].id))} and ${esc(nm(M, a.quali ? a.quali[1].id : a.rows[1].id))} are fastest`, `<div id="wk-where-body"></div>`) : "") + inner + `<a class="wk-more reveal" href="#/">← Back to the weekend</a>`;
         body.querySelectorAll(".reveal").forEach((e) => e.classList.add("in"));
+        if (wf && s && s.key) whereFastest(body.querySelector("#wk-where-body"), s, a);
         return;
       }
       body.innerHTML = nextTile + lockNote + (anyDone ? keyTiles(P, Q || SQ, R || SP, M) + raceBlock(R, Q, M) + qualiBlock(Q, M) + raceBlock(SP, SQ, M) + qualiBlock(SQ, M) + practiceBlock(P, M)
@@ -525,6 +527,93 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
     P.sessions.forEach((s) => { const k = SLUG[s.name]; if (!k) return;
       got[k] = { rows: s.best.map(([id, best]) => ({ id, best })), runs: (s.longRuns || []).map(([id, tyre, pace, n]) => ({ id, tyre, pace, n })) }; });
     drawPredict(el, race, got);
+  }
+  /* ---------- v115: where on the track P1 and P2 are fastest (session pages: practice and qualifying) ----------
+     Each driver's best lap (deleted laps excluded): car_data speed integrated to distance and normalised to one lap, so both laps
+     line up by fraction of the lap; location (x, y) of P1's lap draws the map. 24 equal mini-sectors, each coloured by the faster driver. */
+  async function bestLapOf(s, n, target) {
+    const laps = await get("laps", { session_key: s.key, driver_number: n });
+    const ok = laps.filter((l) => l.lap_duration && l.date_start);
+    return ok.find((l) => Math.abs(l.lap_duration - target) < 0.003) || ok.sort((a, b) => a.lap_duration - b.lap_duration)[0] || null;
+  }
+  async function traceOf(s, n, lap) {
+    const t0 = Date.parse(lap.date_start), t1 = t0 + lap.lap_duration * 1000 + 300, iso = (t) => new Date(t).toISOString();
+    const cd = await get("car_data", { session_key: s.key, driver_number: n, "date>": iso(t0 - 300), "date<": iso(t1) });
+    const loc = await get("location", { session_key: s.key, driver_number: n, "date>": iso(t0 - 300), "date<": iso(t1) });
+    const v = cd.map((c) => [(Date.parse(c.date) - t0) / 1000, c.speed]).filter(([t]) => t >= -0.3 && t <= lap.lap_duration + 0.3).sort((p, q) => p[0] - q[0]);
+    const xy = loc.filter((p) => p.x || p.y).map((p) => [(Date.parse(p.date) - t0) / 1000, p.x, p.y]).filter(([t]) => t >= -0.3 && t <= lap.lap_duration + 0.3).sort((p, q) => p[0] - q[0]);
+    if (v.length < 40 || xy.length < 40) throw new Error(`thin data ${n}: ${v.length} speed, ${xy.length} position samples`);
+    return { v, xy, lap };
+  }
+  const interp = (xs, ys, x) => { let i = 1; while (i < xs.length - 1 && xs[i] < x) i++; const a = xs[i - 1], b = xs[i]; return b === a ? ys[i] : ys[i - 1] + (ys[i] - ys[i - 1]) * (x - a) / (b - a); };
+  async function whereFastest(el, s, a) {
+    if (!el) return;
+    const order = a.quali ? a.quali.slice(0, 2).map((x) => ({ id: x.id, t: x.q.filter(Boolean).slice(-1)[0] })) : a.rows.slice(0, 2).map((x) => ({ id: x.id, t: x.best }));
+    if (order.length < 2) return;
+    const num = Object.fromEntries(a.rows.map((r) => [r.id, r.n]));
+    const ck = `where4.${s.key}.${order[0].id}.${order[1].id}`;
+    let W = memo[ck] || store.get(ck);
+    if (!W) {
+      el.innerHTML = `<p class="note">Loading both laps' telemetry…</p>`;
+      try {
+        const laps = await Promise.all(order.map((o) => bestLapOf(s, num[o.id], o.t)));
+        if (laps.some((l) => !l)) throw new Error("no lap");
+        const tr = [await traceOf(s, num[order[0].id], laps[0]), await traceOf(s, num[order[1].id], laps[1])];
+        // distance from the speed trace, re-anchored at the two official sector boundaries and the line, so drift can't build up
+        const prof = (x) => { const L = x.lap, T = L.lap_duration, s1 = L.duration_sector_1 || T / 3, s2 = s1 + (L.duration_sector_2 || T / 3);
+          const ts = Array.from({ length: 401 }, (_, i) => (i * T) / 400), ds = [0];
+          for (let i = 1; i < ts.length; i++) { const va = interp(x.v.map((p) => p[0]), x.v.map((p) => p[1]), ts[i - 1]), vb = interp(x.v.map((p) => p[0]), x.v.map((p) => p[1]), ts[i]); ds.push(ds[i - 1] + (ts[i] - ts[i - 1]) * (va + vb) / 7.2); }
+          const dAt = (t) => interp(ts, ds, t); return { ts, ds, anch: [[0, 0], [s1, dAt(s1)], [s2, dAt(s2)], [T, dAt(T)]] }; };
+        const pr = tr.map(prof), fr = pr[0].anch.map((p) => p[1] / pr[0].anch[3][1]);
+        const fr_t = pr.map((p) => p.ts.map((t, i) => { const k = t <= p.anch[1][0] ? 1 : t <= p.anch[2][0] ? 2 : 3, [t0, d0] = p.anch[k - 1], [, d1] = p.anch[k];
+          return fr[k - 1] + (fr[k] - fr[k - 1]) * (p.ds[i] - d0) / ((d1 - d0) || 1); }));
+        const tAt = (i, f) => interp(fr_t[i], pr[i].ts, f), fAt = (i, t) => interp(pr[i].ts, fr_t[i], Math.max(0, Math.min(tr[i].lap.lap_duration, t)));
+        const N = 24, F = Array.from({ length: 101 }, (_, i) => i / 100);
+        const segs = Array.from({ length: N }, (_, k) => [0, 1].map((i) => tAt(i, (k + 1) / N) - tAt(i, k / N)));
+        const spd = (i) => { const pts = tr[i].v.map(([t, sp]) => [fAt(i, t), sp]); return F.map((f) => Math.round(interp(pts.map((p) => p[0]), pts.map((p) => p[1]), f))); };
+        const g = F.map((f) => tAt(1, f) - tAt(0, f));
+        W = { ids: order.map((o) => o.id), segs, xy: tr[0].xy.map(([t, x, y]) => [fAt(0, t), x, y]), speed: [spd(0), spd(1)],
+          gap: g.map((_, i) => { const win = g.slice(Math.max(0, i - 1), i + 2); return +(win.reduce((x, y) => x + y, 0) / win.length).toFixed(3); }),
+          sectors: laps.map((l) => [l.duration_sector_1, l.duration_sector_2, l.duration_sector_3]), trap: laps.map((l) => l.st_speed || null), times: laps.map((l) => l.lap_duration) };
+        memo[ck] = W; store.set(ck, W);
+      } catch (e) { console.warn("where-fastest:", e && e.message); el.innerHTML = `<p class="note">The lap telemetry isn't available right now (OpenF1 locks it during live sessions). Try again after the flag.</p>`; return; }
+    }
+    if (!document.body.contains(el)) return;
+    const [A, B] = W.ids, cA = tcol(a, A), cB0 = tcol(a, B), cB = cB0.toLowerCase() === cA.toLowerCase() ? "#F2F2F2" : cB0;
+    const winA = W.segs.map(([x, y]) => x <= y), nA = winA.filter(Boolean).length;
+    // map: P1's lap outline, each mini-sector in the faster driver's colour
+    const P = W.xy; let map = "";
+    if (P.length > 30) {
+      const xs = P.map((p) => p[1]), ys = P.map((p) => p[2]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const sc = Math.min(300 / (x1 - x0 || 1), 190 / (y1 - y0 || 1)), ox = (320 - (x1 - x0) * sc) / 2, oy = (210 - (y1 - y0) * sc) / 2;
+      const X = (x) => (ox + (x - x0) * sc).toFixed(1), Y = (y) => (210 - oy - (y - y0) * sc).toFixed(1);
+      const paths = Array.from({ length: 24 }, (_, k) => { const seg = P.filter((p) => p[0] >= k / 24 - 0.005 && p[0] <= (k + 1) / 24 + 0.005);
+        return seg.length > 1 ? `<polyline points="${seg.map((p) => X(p[1]) + "," + Y(p[2])).join(" ")}" stroke="${winA[k] ? cA : cB}" />` : ""; }).join("");
+      const st = P[0];
+      map = `<svg viewBox="0 0 320 210" class="wf-map"><polyline points="${P.map((p) => X(p[1]) + "," + Y(p[2])).join(" ")}" class="wf-base"/>${paths}<circle cx="${X(st[1])}" cy="${Y(st[2])}" r="4" fill="#fff"/><text x="${+X(st[1]) + 7}" y="${+Y(st[2]) - 6}" class="wf-ax">START</text></svg>`;
+    }
+    const secs = [0, 1, 2].map((i) => { const x = W.sectors[0][i], y = W.sectors[1][i]; if (!x || !y) return "";
+      const w = x <= y ? A : B, d = Math.abs(x - y);
+      return `<div class="wf-sec" style="--tc:${w === A ? cA : cB}"><span class="kicker">Sector ${i + 1}</span><b>${esc(nm(a, w))}</b><span class="num">−${d.toFixed(3)}s</span></div>`; }).join("");
+    // speed trace + running gap, by distance round the lap
+    const sx = (i) => (28 + i * 2.88).toFixed(1), vmax = Math.max(...W.speed.flat()), vmin = Math.min(...W.speed.flat());
+    const sy = (v) => (8 + (1 - (v - vmin) / (vmax - vmin || 1)) * 112).toFixed(1);
+    const line = (arr, col) => `<polyline points="${arr.map((v, i) => sx(i) + "," + sy(v)).join(" ")}" stroke="${col}" />`;
+    const gmax = Math.max(0.05, ...W.gap.map(Math.abs)), gy = (g) => (170 - (g / gmax) * 34).toFixed(1);
+    const trace = `<svg viewBox="0 0 320 214" class="wf-tr">
+      <text x="2" y="${sy(vmax)}" class="wf-ax">${vmax}</text><text x="2" y="${sy(vmin) - 2}" class="wf-ax">${vmin}</text>
+      ${line(W.speed[1], cB)}${line(W.speed[0], cA)}
+      <line x1="28" x2="316" y1="170" y2="170" class="wf-zero"/><text x="2" y="150" class="wf-ax">${esc(A)}</text><text x="2" y="196" class="wf-ax">${esc(B)}</text>
+      <polyline points="${W.gap.map((g, i) => sx(i) + "," + gy(g)).join(" ")}" stroke="#fff" class="wf-gap"/>
+      <text x="28" y="212" class="wf-ax">START</text><text x="316" y="212" text-anchor="end" class="wf-ax">FINISH</text></svg>`;
+    const big = (who) => { let bi = -1, bv = 0; for (let k = 0; k < 12; k++) { const g0 = W.gap[Math.round(k * 100 / 12)], g1 = W.gap[Math.round((k + 1) * 100 / 12)], d = who === A ? g1 - g0 : g0 - g1; if (d > bv) { bv = d; bi = k; } }
+      return bi < 0 ? "" : `${Math.round(bi * 100 / 12)}–${Math.round((bi + 1) * 100 / 12)}% round the lap (+${bv.toFixed(3)}s)`; };
+    el.innerHTML = `<div class="wf-legend"><span style="--tc:${cA}">${esc(nm(a, A))} · P1</span><span style="--tc:${cB}">${esc(nm(a, B))} · P2</span></div>
+      <div class="wf-card">${map}<p class="wf-sum"><b class="num">${nA}</b> of 24 mini-sectors to ${esc(nm(a, A))}, <b class="num">${24 - nA}</b> to ${esc(nm(a, B))}.</p></div>
+      <div class="wf-secs">${secs}</div>
+      <div class="wf-card"><span class="kicker">Speed round the lap · km/h</span>${trace}
+        <p class="note">Top: speed (${esc(nm(a, A))} in colour, ${esc(nm(a, B))} behind). Bottom: the running gap: above the line ${esc(nm(a, A))} is ahead.
+        Biggest gain for ${esc(nm(a, A))}: ${esc(big(A))}. For ${esc(nm(a, B))}: ${esc(big(B) || "none")}.${W.trap[0] && W.trap[1] ? ` Speed trap: ${W.trap[0]} vs ${W.trap[1]} km/h.` : ""}</p></div>`;
   }
   // v98: one session of any round, for the Season tab's results list
   async function sessionData(round, slug) {
