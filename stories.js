@@ -10,6 +10,16 @@
 // Top-story themes: the next Grand Prix, driver contracts, rule announcements, midweek fallout from the last race.
 window.STORIES = [
   {
+    id: "abu-dhabi-fp2-2026", date: "2026-12-04T15:30:00Z", label: "FP2: Norris beats Max", cover: { helmet: "NOR", hook: "P1" }, color: "#FF8A1F",
+    slides: [
+      { kicker: "Abu Dhabi GP · second practice", title: "Norris fastest at dusk", helmet: "NOR", stat: "1:25.178", statLabel: "on softs: 0.141s clear of Verstappen", text: "FP2 runs at the same time of day as qualifying and the race, so it is the best guide of the weekend so far." },
+      { kicker: "FP2 · best laps", title: "Then a big gap", rows: [[1, "NOR", "1:25.178"], [2, "VER", "+0.141"], [3, "RUS", "+0.592"], [4, "LEC", "+0.676"], [5, "ANT", "+0.812"], [6, "HAD", "+0.836"]], text: "Russell, back in his car after missing FP1, was nearly half a second behind the top two." },
+      { kicker: "Race pace · long runs on softs", title: "Verstappen strongest over a stint", rows: [[1, "VER", "1:29.444"], [2, "NOR", "1:29.761"], [3, "RUS", "1:30.030"]], text: "Typical lap over runs of 11–15 laps. Verstappen was about 0.3s a lap quicker than Norris. Piastri did 1:29.960 on the harder tyre. Fuel loads are unknown, so treat it as a guide." },
+      { kicker: "Stewards", title: "Two impeding cases", text: "Gasly and Hülkenberg at Turn 4, and Stroll and Piastri at Turn 2, are investigated after the session. 92 laps were deleted for track limits. Lindblad did only seven laps." },
+      { kicker: "Next · Saturday", title: "FP3, then qualifying", text: "Track temperature was 29–32°C, cooler than FP1. FP3 is at 10:30 GMT and qualifying at 14:00 GMT. Timing data from OpenF1.", link: "#/season/results/23/fp2", linkText: "Full FP2 timesheet" },
+    ],
+  },
+  {
     id: "abu-dhabi-fp1-2026", date: "2026-12-04T11:30:00Z", label: "FP1: Verstappen on top", cover: { helmet: "VER", hook: "P1" }, color: "#3B6FD8",
     slides: [
       { kicker: "Abu Dhabi GP · first practice", title: "Verstappen fastest, on mediums", helmet: "VER", stat: "1:26.381", statLabel: "his best lap: 0.254s clear of Leclerc", text: "Most of the top eight set their best times on softs. Verstappen did it on the harder medium tyre." },
