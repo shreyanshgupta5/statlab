@@ -1473,3 +1473,26 @@ html.story-open, html.story-open body { overflow: hidden; }
 .gr-top b small { font: 500 11px var(--display); text-transform: none; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gr-top em { font-style: normal; font-size: 13px; color: var(--soft, #B9BDC4); } .gr-top i { font-style: normal; font-size: 11px; text-align: right; color: var(--muted); }
 .gr-top i.up { color: var(--up); } .gr-top i.dn { color: var(--down); }
+
+/* v114: win predictor on Home */
+.wp { margin-top: 14px; padding: 16px; border-radius: 18px; background: linear-gradient(160deg, color-mix(in srgb, var(--tc) 22%, var(--card)), var(--card) 55%); border: 1px solid color-mix(in srgb, var(--tc) 35%, transparent); }
+.wp-top { display: grid; grid-template-columns: 72px 1fr auto; gap: 12px; align-items: center; margin: 10px 0 12px; }
+.wp-top > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wp-l { font: 600 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.wp-top b { font: italic 900 26px/1 var(--display); text-transform: uppercase; }
+.wp-why { font-size: 12px; color: var(--soft, #B9BDC4); }
+.wp-top em { font-style: normal; font-size: 34px; font-weight: 700; color: var(--tc); }
+.wp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wp-list li { display: grid; grid-template-columns: 16px 30px 92px 1fr 44px; gap: 8px; align-items: center; }
+.wp-list li > span.num { font-size: 13px; color: var(--muted); } .wp-list b { font: italic 800 13px var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wp-list .portrait img { box-shadow: 0 0 0 2px var(--tc); }
+.wp-bar { height: 10px; border-radius: 5px; background: rgba(255,255,255,.07); overflow: hidden; } .wp-bar i { display: block; height: 100%; border-radius: 5px; background: var(--tc); }
+.wp-list em { font-style: normal; font-size: 14px; font-weight: 700; text-align: right; }
+.wp-rest b { color: var(--muted); font-style: normal; }
+.wp-res { margin: 10px 0 0; font-size: 13px; }
+.wp-how summary { margin-top: 12px; cursor: pointer; font: 700 12px var(--display); color: var(--muted); list-style: none; } .wp-how summary::-webkit-details-marker { display: none; } .wp-how summary::after { content: " ↓"; }
+.wp-how p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--soft, #B9BDC4); }
+.wp-top { grid-template-columns: 72px minmax(0, 1fr) auto; }
+.wp-top b { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wp-top em { font-size: 30px; }
+.wp-rest b { grid-column: 2 / 5; }

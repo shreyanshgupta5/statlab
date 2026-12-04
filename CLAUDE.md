@@ -29,7 +29,9 @@ Never add a workflow that pushes to `main` automatically.
   - `helmet(id, opts)` draws every driver image. It shows a cartoon portrait when `portraits.js` lists one, else the helmet (`helmetSVG`).
   - Home (v89): stories row, then ONE weekend card (`#home-last`: `upNext` + `latestSession` as the offline placeholder, replaced by
     `WEEKEND.homeWeekend` = up next + countdown, one chip per session, the chosen session's top 3 only, lights out + calendar),
-    Latest updates, following, standings.
+    then the win predictor (v114, `#home-predict`, weekend.js `predictWin`/`drawPredict`/`homePredict`: race-day score = 0.6 × long-run gap
+    + 0.4 × one-lap gap (FP2 ×2, FP1 ×1, FP3 ×1.5), +0.05s per grid slot after qualifying, up to +0.15s for weak last-5 form;
+    chance = softmax(−score/0.3s); first paint from practice.js, then live sessions), Latest updates, following, standings.
   - Race preview: weekend schedule (`weekendSchedule`). Race analysis: `raceInsights`.
     Season tab (v98, styled on the MotoGP app's Results screen): sub-tabs Results · Standings · Insights (`seasonShell`).
     Results (`viewResults`, `#/season/results/<round>/<fp1|fp2|fp3|sq|sprint|q|race>`): GP + session pill selects, then rows of

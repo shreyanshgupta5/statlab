@@ -1,6 +1,6 @@
 /* ONE F1 (formerly Stat Lab) — mobile app shell: hash router + views. */
 (function () {
-  const APP_VERSION = "v113"; // keep in step with VERSION in sw.js
+  const APP_VERSION = "v114"; // keep in step with VERSION in sw.js
   const S = window.SEASON;
   const NEWS = window.NEWS || [];
   const PREVIEWS = window.PREVIEWS || {};
@@ -525,6 +525,7 @@
     return `<div class="season">
       ${storiesRow()}
       <div id="home-last">${upNext()}${latestSession()}</div>
+      <div id="home-predict"></div>
 
       ${latestUpdates()}
 
@@ -1716,7 +1717,7 @@
     if (PLAY && p0 === "play") PLAY.mount(app);
     app.querySelectorAll(".sn-nav [data-jump]").forEach((b) => b.addEventListener("click", () => { const t = document.getElementById(b.dataset.jump); if (t) scrollTo({ top: t.getBoundingClientRect().top + scrollY - 64, behavior: "smooth" }); }));
     if (WEEKEND) { if (p0 === "weekend") WEEKEND.mount(app, parts); else WEEKEND.stop(); }
-    if (WEEKEND && !p0) WEEKEND.homeWeekend(document.getElementById("home-last"));
+    if (WEEKEND && !p0) { if (WEEKEND.homePredict) WEEKEND.homePredict(document.getElementById("home-predict")); WEEKEND.homeWeekend(document.getElementById("home-last")); }
     tabs.forEach((t) => {
       const on = t.dataset.tab === tab;
       t.classList.toggle("on", on);

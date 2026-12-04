@@ -463,6 +463,68 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
       if (!document.body.contains(el)) return;
       draw();
     }
+    drawPredict(document.getElementById("home-predict"), race, got);
+  }
+  /* ---------- v114: win predictor (Home, below the weekend card) ----------
+     Inputs per finished session of the current weekend: best laps (one-lap pace), long runs (race pace), qualifying (grid).
+     Score = seconds a lap behind the best car on race day: 0.6 × long-run gap + 0.4 × one-lap gap (a driver with no long run gets
+     his one-lap gap + 0.25s), + 0.05s per grid slot once qualifying is done, + up to 0.15s for weak recent form (last 5 races).
+     Chance = softmax(−score / 0.3s): practice is noisy, so a 0.3s edge is roughly 2.7× the odds. Only drivers on the race entry (S.DRIVERS) count; stand-ins in practice are skipped. */
+  const PW = { fp1: 1, fp2: 2, fp3: 1.5 };
+  function predictWin(race, got) {
+    const prac = Object.entries(got).filter(([k, a]) => PW[k] && a && a.rows && a.rows.length);
+    if (!prac.length) return null;
+    const ids = S.DRIVERS.map((d) => d.id), acc = {}, add = (id, k, v, w) => { const o = (acc[id] = acc[id] || { one: [0, 0], run: [0, 0] }); o[k][0] += v * w; o[k][1] += w; };
+    for (const [k, a] of prac) {
+      const t0 = Math.min(...a.rows.filter((r) => ids.includes(r.id)).map((r) => r.best));
+      a.rows.forEach((r) => { if (ids.includes(r.id)) add(r.id, "one", Math.min(2, r.best - t0), PW[k]); });
+      const runs = (a.runs || []).filter((r) => ids.includes(r.id) && r.n >= 8);
+      if (runs.length >= 3) { const r0 = Math.min(...runs.map((r) => r.pace)); runs.forEach((r) => add(r.id, "run", Math.min(3, r.pace - r0), PW[k])); }
+    }
+    const q = got.q && got.q.quali ? got.q.quali : null, grid = {};
+    if (q) q.forEach((x) => { grid[x.id] = x.pos; });
+    const last5 = S.RESULTS.slice(-5), form = {};
+    last5.forEach((res) => (res.race || []).forEach((x) => { form[x.id] = (form[x.id] || 0) + (x.points || 0); }));
+    const fmax = Math.max(1, ...Object.values(form));
+    const rows = Object.entries(acc).filter(([, o]) => o.one[1]).map(([id, o]) => {
+      const one = o.one[0] / o.one[1], run = o.run[1] ? o.run[0] / o.run[1] : null;
+      let sc = 0.6 * (run != null ? run : one + 0.25) + 0.4 * one + 0.15 * (1 - (form[id] || 0) / fmax);
+      if (q) sc += 0.05 * ((grid[id] || 20) - 1);
+      return { id, one, run, sc, form: form[id] || 0, grid: grid[id] };
+    });
+    const best = Math.min(...rows.map((r) => r.sc)), ex = rows.map((r) => Math.exp(-(r.sc - best) / 0.3)), tot = ex.reduce((x, y) => x + y, 0);
+    rows.forEach((r, i) => { r.p = ex[i] / tot; });
+    rows.sort((a, b) => b.p - a.p);
+    const rank = (k) => { const o = rows.filter((r) => r[k] != null).sort((a, b) => a[k] - b[k]); return (id) => o.findIndex((r) => r.id === id) + 1; };
+    return { rows, oneRank: rank("one"), runRank: rank("run"), stage: q ? "after qualifying" : got.fp3 ? "after FP3" : got.fp2 ? "after FP2" : "after FP1", sessions: prac.map(([k]) => k).sort().map(SH), q: !!q };
+  }
+  function drawPredict(el, race, got) {
+    if (!el || !document.body.contains(el)) return;
+    const P = predictWin(race, got);
+    if (!P) { el.innerHTML = ""; return; }
+    const pct = (p) => (p >= 0.995 ? ">99" : p < 0.01 ? "<1" : Math.round(p * 100)) + "%";
+    const top = P.rows[0], o = (n) => n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
+    const why = [P.runRank(top.id) ? `${o(P.runRank(top.id))} on race pace` : "no long run yet", `${o(P.oneRank(top.id))} on one lap`, P.q && top.grid ? `starts P${top.grid}` : "", top.form ? `${top.form} pts in the last 5 races` : ""].filter(Boolean).join(" · ");
+    const five = P.rows.slice(0, 5), rest = P.rows.slice(5).reduce((x, r) => x + r.p, 0), mx = five[0].p;
+    const res = got.race && got.race.race && got.race.race[0] ? got.race.race[0].id : null;
+    el.innerHTML = `<section class="wp" style="--tc:${tcol(null, top.id)}">
+      <span class="kicker">Win predictor · ${esc(race.name)} · ${esc(P.stage)}</span>
+      <div class="wp-top">${face(top.id, 72)}<div><span class="wp-l">Most likely winner</span><b>${esc(nm(null, top.id))}</b><span class="wp-why">${esc(why)}</span></div><em class="num">${pct(top.p)}</em></div>
+      <ol class="wp-list">${five.map((r, i) => `<li style="--tc:${tcol(null, r.id)}"><span class="num">${i + 1}</span>${face(r.id, 30)}<b>${esc(nm(null, r.id))}</b>
+        <span class="wp-bar"><i style="width:${Math.max(3, (r.p / mx) * 100)}%"></i></span><em class="num">${pct(r.p)}</em></li>`).join("")}
+        ${rest >= 0.005 ? `<li class="wp-rest"><span></span><b>Everyone else</b><em class="num">${pct(rest)}</em></li>` : ""}</ol>
+      ${res ? `<p class="wp-res">Result: <b>${esc(nm(got.race, res))}</b> won${res === top.id ? " — the predictor called it ✓" : ""}.</p>` : ""}
+      <details class="wp-how"><summary>How it works</summary><p>Built from ${esc(P.sessions.join(", "))}${P.q ? " and qualifying" : ""}. Each driver gets a race-day score: 60% long-run pace (laps on the same tyres, traffic and pit laps removed) and 40% one-lap pace${P.q ? ", plus a penalty for each grid place" : ""}, with a small nudge for recent form. FP2 counts double: it runs at race time. Practice fuel loads and engine modes are unknown, so treat it as a guide, not a promise. It updates after every session.</p></details>
+    </section>`;
+  }
+  // offline / first paint: practice.js (built by tools/build_practice.py) until the live sessions load
+  function homePredict(el) {
+    const race = currentRace(), P = (window.PRACTICE || {})[race.round];
+    if (!el || !P || !P.sessions) return;
+    const got = {};
+    P.sessions.forEach((s) => { const k = SLUG[s.name]; if (!k) return;
+      got[k] = { rows: s.best.map(([id, best]) => ({ id, best })), runs: (s.longRuns || []).map(([id, tyre, pace, n]) => ({ id, tyre, pace, n })) }; });
+    drawPredict(el, race, got);
   }
   // v98: one session of any round, for the Season tab's results list
   async function sessionData(round, slug) {
@@ -470,5 +532,5 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
     const s = (await sessionsFor(null, race)).find((x) => x.slug === slug);
     return s ? loadSession(s) : null;
   }
-  return { view, mount, stop, homeLast, homeWeekend, sessionData };
+  return { view, mount, stop, homeLast, homeWeekend, homePredict, sessionData };
 };
