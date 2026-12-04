@@ -6,7 +6,7 @@ Per practice session: each driver's best lap and lap count, red flags, and (for 
 8+ representative laps, scored by the median of laps within 4% of that stint's best (drops in/out laps and traffic). Run it again
 after each session; sessions that have not run yet are skipped.
 """
-import json, os, sys, time, statistics, urllib.request, urllib.parse
+import json, re, os, sys, time, statistics, urllib.request, urllib.parse
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -34,8 +34,14 @@ def session(key):
     drv = {d['driver_number']: d for d in get('drivers', session_key=key)}
     laps, stints, rc = get('laps', session_key=key), get('stints', session_key=key), get('race_control', session_key=key)
     best, count = {}, {}
+    # laps deleted for track limits don't count for the timesheet (race control: "CAR 1 (NOR) TIME 1:26.494 DELETED ...")
+    gone = set()
+    for r in rc:
+        m = re.match(r'CAR (\d+) \(\w+\) -? ?TIME (\d+):(\d+\.\d+) DELETED', r.get('message', ''))
+        if m: gone.add((int(m.group(1)), round(int(m.group(2)) * 60 + float(m.group(3)), 3)))
     for l in laps:
         n = l['driver_number']; count[n] = count.get(n, 0) + 1
+        if l.get('lap_duration') and (n, round(l['lap_duration'], 3)) in gone: continue
         if l.get('lap_duration') and not l.get('is_pit_out_lap'):
             best[n] = min(best.get(n, 1e9), l['lap_duration'])
     order = sorted(best, key=best.get)

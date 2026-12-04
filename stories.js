@@ -10,6 +10,16 @@
 // Top-story themes: the next Grand Prix, driver contracts, rule announcements, midweek fallout from the last race.
 window.STORIES = [
   {
+    id: "abu-dhabi-fp1-2026", date: "2026-12-04T11:30:00Z", label: "FP1: Verstappen on top", cover: { helmet: "VER", hook: "P1" }, color: "#3B6FD8",
+    slides: [
+      { kicker: "Abu Dhabi GP · first practice", title: "Verstappen fastest, on mediums", helmet: "VER", stat: "1:26.381", statLabel: "his best lap: 0.254s clear of Leclerc", text: "Most of the top eight set their best times on softs. Verstappen did it on the harder medium tyre." },
+      { kicker: "FP1 · best laps", title: "Ferrari second and third", rows: [[1, "VER", "1:26.381"], [2, "LEC", "+0.254"], [3, "HAM", "+0.292"], [4, "PIA", "+0.326"], [5, "IWA", "+0.342", "Iwasa", "#3B6FD8"], [6, "ANT", "+0.346"]] },
+      { kicker: "The stand-ins", title: "Iwasa fifth in Hadjar's car", text: "Ayumu Iwasa, also on mediums, was fifth. Frederik Vesti was seventh in Russell's Mercedes. Aston Martin ran Stoffel Vandoorne and Jak Crawford, 20th and 21st." },
+      { kicker: "Track limits", title: "43 laps deleted", stat: "29", statLabel: "of them at Turn 1", text: "Norris lost a 1:26.494, which would have been second, for running wide at Turn 16. He finished eighth. Bottas did only seven laps." },
+      { kicker: "Next · FP2, today 13:00 GMT", title: "The session that counts", text: "Track temperature was 36–39°C in FP1. FP2 runs at the same time of day as qualifying and the race, so it is the better guide. Timing data from OpenF1.", link: "#/season/results/23/fp1", linkText: "Full FP1 timesheet" },
+    ],
+  },
+  {
     id: "abu-dhabi-preview-2026", date: "2026-12-02T10:00:00Z", round: 23, news: ["abu-dhabi-finale-title-settled"], label: "Abu Dhabi: the last fights", cover: { text: "🇦🇪", hook: "FINAL" }, color: "#C8102E",
     slides: [
       { kicker: "Season finale · Yas Marina · 4–6 Dec", title: "One race left", countdown: "2026-12-06T13:00:00Z", text: "Antonelli is already champion. But three fights are still open on Sunday." },

@@ -116,6 +116,10 @@ window.WEEKEND_INIT = function ({ S, driver, team, helmet, esc, raceByRound, sec
       if (dm) deleted[+dm[1]] = (deleted[+dm[1]] || 0) + 1;
       if (/^RED FLAG/.test(msg) || /SAFETY CAR DEPLOYED/.test(msg) || /^VIRTUAL SAFETY CAR DEPLOYED/.test(msg)) flags.push({ t: m.date, lap: m.lap_number, msg });
     });
+    // v112: laps deleted for track limits don't count for best laps (race control "CAR 1 (NOR) TIME 1:26.494 DELETED")
+    const gone = new Set(); rc.forEach((m) => { const g = /CAR (\d+) \(\w+\) -? ?TIME (\d+):(\d+\.\d+) DELETED/.exec(m.message || ""); if (g) gone.add(g[1] + "|" + (+g[2] * 60 + +g[3]).toFixed(3)); });
+    if (gone.size) Object.values(per).forEach((p) => { p.times = p.times.filter(([, t]) => !gone.has(p.n + "|" + t.toFixed(3)));
+      const b = p.times.reduce((x, y) => (!x || y[1] < x[1] ? y : x), null); p.best = b ? b[1] : null; p.bestLap = b ? b[0] : null; });
     const rows = Object.values(per).filter((p) => p.best).map((p) => {
       const ideal = p.s.every((x) => x) ? p.s[0] + p.s[1] + p.s[2] : null;
       return { id: code(p.n), n: p.n, best: p.best, laps: p.laps, tyre: compoundAt(p.n, p.bestLap), ideal, lost: ideal ? p.best - ideal : null, s: p.s, top: p.top, deleted: deleted[p.n] || 0 };

@@ -66,6 +66,7 @@ Never add a workflow that pushes to `main` automatically.
 - `build_race_detail.py`, `build_lab.py`, `build_duels.py`, `news_images.py` (news-site hosts are blocked here).
 - `build_analysis.py 22 23`: race-weekend analysis from past editions (strategy, safety cars, temps) for the preview page.
 - `build_practice.py 22`: practice best laps and long-run pace for a weekend (rerun after each session).
+  Laps deleted for track limits (race control "CAR n (XXX) TIME m:ss.sss DELETED") are dropped, here and in weekend.js (v112).
 - `build_pace.py [round]`: race pace (median clean lap) and tyre wear (stint slope vs the field) per race → pace.js (Season tab).
 - `build_alltime.py`: alltime.js for the More tab (~1 hour, resumable via tools/.alltime_cache.json; rerun after each season).
 - `build_archive.py [year]`: past seasons for the Archive tab (slow: ~20 s per season, saves as it goes; add each new season once it ends).
