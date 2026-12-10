@@ -17,17 +17,17 @@ jobs:
       - run: pip install --quiet requests
       - name: Collect
         working-directory: research
-        run: python pista_flipkart.py
+        run: python pista_happilo.py
       - name: Encrypt and commit results
         working-directory: research
         run: |
           tar czf bundle.tgz out
           openssl rand -hex 32 > pass.txt
-          openssl enc -aes-256-cbc -pbkdf2 -salt -in bundle.tgz -out pista.enc -pass file:pass.txt
-          openssl pkeyutl -encrypt -pubin -inkey pub.pem -in pass.txt -out pista_pass.enc
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in bundle.tgz -out happilo.enc -pass file:pass.txt
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -in pass.txt -out happilo_pass.enc
           rm -rf out bundle.tgz pass.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pista.enc pista_pass.enc
-          git commit -m "Add encrypted pista results"
+          git add happilo.enc happilo_pass.enc
+          git commit -m "Add encrypted Happilo price check"
           for i in 1 2 3 4 5; do git pull --rebase origin claude/busy-bardeen-4x4249 && git push && break; sleep $((i*7)); done
